@@ -1,0 +1,207 @@
+# Deployment and configuration
+
+This page covers running the Sealbook server. Read the [Threat Model](Threat-Model)
+before deciding what to store in it.
+
+## Deploy with Docker
+
+A `docker-compose.yml` is available in the repository:
+
+```bash
+git clone https://github.com/silent-sphinx/sealbook.git
+cd sealbook
+docker build -t sealbook:local .
+```
+
+Sealbook always uses TLS. The shipped `SEALBOOK_TLS_MODE: self-signed` is suitable
+for a home network, a VPN, or access by bare IP. Set `SEALBOOK_TLS_SANS` to every
+hostname or IP address clients will use. For a public domain or a reverse proxy,
+choose another mode below.
+
+If you use `sealbook-web`, set `SEALBOOK_CORS_ORIGINS` to the web client's origin.
+Then start the server:
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+You should see a line like:
+
+```text
+sealbook listening on https://0.0.0.0:8443 (TLS 1.3, X25519MLKEM768 preferred)
+```
+
+Point a client at `https://your-host:8443` and register an account. The host must
+be covered by `SEALBOOK_TLS_SANS`, or the client will reject the certificate.
+
+> [!IMPORTANT]
+> Registration is open until you close it. Once the required accounts have signed
+> up, set `SEALBOOK_DISABLE_REGISTRATION: 1` and restart. Existing accounts and
+> device pairing continue to work.
+
+Your data lives in the `sealbook-data` Docker volume. See [Backups](#backups)
+before relying on it.
+
+## Certificates
+
+Set `SEALBOOK_TLS_MODE` in `docker-compose.yml`:
+
+| Mode | Use it when | Certificate checked by clients |
+| --- | --- | --- |
+| `self-signed` | Home network, VPN, or bare IP | Sealbook, pinned by clients |
+| `provided` | You have a public domain name | Your CA or Let's Encrypt |
+| `proxy` | Another service terminates client TLS | Your reverse proxy |
+
+Sealbook looks for `cert.pem` and `key.pem` in the `tls` subdirectory of its data
+directory (`/data/tls/` by default).
+
+### `self-signed`
+
+This is the shipped default. Tell it which addresses clients will use:
+
+```yaml
+environment:
+  SEALBOOK_TLS_MODE: self-signed
+  SEALBOOK_TLS_SANS: sealbook.lan,10.88.42.134
+```
+
+Use a comma-separated list of hostnames and IP addresses, without a scheme, port,
+or prefix length. `localhost`, `127.0.0.1`, `0.0.0.0`, and `10.0.2.2` are always
+included. Changing the list regenerates the certificate on the next start, so
+clients must pin the new certificate.
+
+The startup log prints the certificate fingerprint and names it covers. To copy
+the certificate to a client:
+
+```bash
+docker compose cp sealbook:/data/tls/cert.pem ./cert.pem
+```
+
+### `provided`
+
+Bind-mount a certificate and key into the data directory:
+
+```yaml
+environment:
+  SEALBOOK_TLS_MODE: provided
+volumes:
+  - sealbook-data:/data
+  - /etc/letsencrypt/live/sealbook.example.com/fullchain.pem:/data/tls/cert.pem:ro
+  - /etc/letsencrypt/live/sealbook.example.com/privkey.pem:/data/tls/key.pem:ro
+```
+
+This mode never generates certificates. Restart Sealbook after renewal:
+
+```bash
+docker compose restart sealbook
+```
+
+### `proxy`
+
+The proxy holds the certificate clients check. Sealbook still uses TLS between
+the proxy and the server:
+
+```yaml
+environment:
+  SEALBOOK_TLS_MODE: proxy
+  SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8"
+```
+
+The proxy must support Sealbook's `X25519MLKEM768` TLS handshake. See [Behind a
+reverse proxy](#behind-a-reverse-proxy) for rate-limiting configuration.
+
+## Configuration
+
+Everything is set through environment variables in `docker-compose.yml`.
+
+### Common settings
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SEALBOOK_ENV` | unset | Set to `production` for a real deployment. |
+| `SEALBOOK_TLS_MODE` | `provided` in production, otherwise `self-signed` | Certificate source. |
+| `SEALBOOK_TLS_SANS` | localhost addresses | Names and IPs covered by a generated certificate. |
+| `SEALBOOK_CORS_ORIGINS` | localhost dev ports | Origins allowed to use the web client. |
+| `SEALBOOK_DISABLE_REGISTRATION` | unset | Set to `1` after account creation. |
+| `SEALBOOK_DATA_DIR` | `/data` | Directory containing the database and TLS material. |
+| `SEALBOOK_BIND` | `0.0.0.0:8443` | Address and port inside the container. |
+
+### Advanced settings
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `SEALBOOK_TLS_DIR` | `<data dir>/tls` | Certificate directory. |
+| `SEALBOOK_DB` | `<data dir>/sealbook.db` | Database file. |
+| `SEALBOOK_CERT_EXPORT` | unset | Export a copy of the certificate on start. |
+| `SEALBOOK_TRUSTED_PROXIES` | unset | Proxies whose `X-Forwarded-For` header is trusted. |
+| `SEALBOOK_MAX_OBJECTS` | `50000` | Maximum objects per account. |
+| `SEALBOOK_MAX_BYTES` | `67108864` | Maximum stored bytes per account. |
+| `SEALBOOK_MAX_ROTATION_BODY` | `134217728` | Largest key-rotation request. |
+| `SEALBOOK_MAX_CONCURRENT_ROTATIONS` | `1` | Rotations allowed in flight. |
+| `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | Retention period for deleted-object tombstones. |
+| `SEALBOOK_FULL_INTEGRITY_CHECK` | unset | Set to `1` for an exhaustive SQLite check at startup. |
+| `RUST_LOG` | unset | Log level, for example `sealbook_server=info`. |
+
+## Storage limits
+
+Revoking a device re-encrypts the whole vault under a new collection key. The
+re-encrypted vault is sent as one request, so `SEALBOOK_MAX_ROTATION_BODY` is the
+practical ceiling: a vault that cannot fit in that request cannot be safely
+rotated after device revocation.
+
+The server logs the effective ceiling and rotation memory requirement at startup.
+If you increase `SEALBOOK_MAX_BYTES`, increase `SEALBOOK_MAX_ROTATION_BODY` too,
+and make sure the resulting rotation peak fits available memory:
+
+```yaml
+environment:
+  SEALBOOK_MAX_BYTES: 134217728
+  SEALBOOK_MAX_ROTATION_BODY: 268435456
+```
+
+A single object is capped at 8 MiB of padded plaintext. An account may have 16
+devices enrolled at once.
+
+## Behind a reverse proxy
+
+Sealbook can face the internet directly, but a proxy must speak Sealbook's TLS
+to the backend. Do not forward plaintext HTTP. The proxy also needs to be listed
+so rate limiting can use the originating client address:
+
+```yaml
+SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8, 2001:db8::/32"
+```
+
+> [!CAUTION]
+> Leave this unset for direct connections. An entry such as `0.0.0.0/0` lets any
+> caller claim any address and defeats rate limiting.
+
+## Backups
+
+Back up the whole data directory, including the database and TLS material. The
+repository provides scripts intended for cron:
+
+```bash
+./scripts/sealbook-backup.sh /sealbook /sealbook-backups 14
+./scripts/sealbook-verify-backup.sh /sealbook-backups/sealbook-20260101T040000Z
+```
+
+The backup script uses SQLite's online backup, includes the write-ahead log,
+checks integrity, copies TLS material, and prunes old backups. The verification
+script restores a copy and starts a real server against it.
+
+> [!WARNING]
+> Do not copy `sealbook.db` with `cp` while the server is running. SQLite may have
+> newer committed pages in its `-wal` file.
+
+## Running from source
+
+For development, install a recent stable Rust toolchain and run:
+
+```bash
+cargo run -p sealbook-server
+```
+
+The server listens on `https://127.0.0.1:8443`, creates `sealbook.db` and `tls/`,
+and generates a local certificate. This mode is for development, not production.
