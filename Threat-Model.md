@@ -1,0 +1,189 @@
+# Threat model
+
+What Sealbook protects, what it does not, and what you are trusting when you run
+it. Written for someone deciding whether to host this for themselves or for a
+household, and for anyone who wants to check the claims in the
+[README](https://github.com/silent-sphinx/sealbook) against what the code
+actually does.
+
+The short version: the server stores ciphertext it cannot read, and it cannot
+add a device, forge a write or quietly drop an object without a client noticing.
+It can see how much you store and when, it can stop answering, and it can serve
+you a stale but genuine view of your own vault. Your recovery phrase is a
+complete credential for your account, and your password is what protects a copy
+of your collection key that the server holds.
+
+## What the server never sees
+
+Objects are encrypted on the device before they are sent. The collection key
+that opens them is never uploaded in usable form.
+
+- **Contents.** Contacts, calendar events, notes and the address books,
+  calendars and notebooks holding them are sealed with XChaCha20-Poly1305 under
+  a per-collection key.
+- **What kind of thing each object is.** Every row is stored under one content
+  type, `application/sealbook.sealed`, and the real type travels inside the
+  encrypted envelope. The server refuses a write that labels itself anything
+  else, so it cannot learn that one row is a contact and another a note, and a
+  deletion does not reveal what kind of thing was deleted.
+- **Exact sizes.** Plaintext is padded up to a power of two between 256 bytes
+  and 8 MiB before encryption, so the server sees a size bucket rather than a
+  length.
+- **Your password.** Authentication is OPAQUE, an asymmetric password-authenticated
+  key exchange: the password never leaves the device, not even hashed.
+
+## What the server necessarily knows
+
+Encryption does not hide the shape of the traffic, and some of this is what
+makes synchronisation work at all.
+
+- Your username, and that an account exists.
+- How many objects you have, their size buckets, and the revision number and
+  timestamp of every write. A busy Tuesday is visible as a busy Tuesday.
+- How many devices you have, their public keys, and the signed history of that
+  list changing.
+- The IP addresses your devices connect from. The rate limiter needs them.
+- That a recovery happened, and that a key rotation happened.
+
+If hiding the *pattern* of your use from the person running the server matters
+to you, Sealbook does not do that. The person running the server is normally
+you, which is the case this is designed for.
+
+## What the server can do, and what you would notice
+
+The server is not trusted with your data, but it is trusted to be available and
+to be honest about what is current. The protocol turns the dishonesty it can
+still attempt into something a client refuses rather than something it believes.
+
+| The server tries to | Result |
+| --- | --- |
+| Read or modify an object | Cannot. Any change breaks the AEAD tag and the object fails to open. |
+| Withhold, drop or roll back an object | Detected. Every write carries a manifest, signed by the writing device, over the id, revision, tombstone flag and ciphertext digest of every object in the collection. A reader re-derives that digest from what it was served and refuses if it disagrees. |
+| Forge a write | Cannot. A write is stored only if its manifest carries a valid dual signature from an enrolled device, and the server holds those devices' public keys only. |
+| Add a device of its own | Cannot. The device roster is signed by a device already in the previous roster and carries a MAC under the collection key, which the server does not have. Clients take the device list from the signed roster, never from the server's word. |
+| Replay an old roster or manifest | Detected. Clients pin the highest roster and manifest sequence they have accepted and refuse to go backwards. |
+| Freeze you at a real past state | **Not detected.** A server can keep serving the latest manifest it holds, for ever. It is a genuine, signed state of your vault; it is just not the current one. Noticing means noticing that your other device's changes never arrive. |
+| Delete everything | Can. Nothing in the protocol prevents this. Keep backups. |
+| Refuse to answer | Can. This is a self-hosted server; availability is yours to manage. |
+
+The honest summary of that table: **the server is trusted for freshness and for
+nothing else.**
+
+## The three credentials, and what each one is worth
+
+### Your recovery phrase is a complete credential
+
+The 24-word phrase is not a backup hint or a second factor. It carries 256 bits
+of entropy and, on its own, it can:
+
+- reset your account password without knowing the old one,
+- enrol a new device on your account,
+- and decrypt everything in your vault, because the server holds a copy of your
+  collection key wrapped to a key derived from the phrase.
+
+Anyone who has the phrase has the account. Treat it the way you would treat a
+hardware wallet seed: on paper, somewhere physical, not in a password manager
+synced to a service you do not control, and never typed into anything but a
+Sealbook client.
+
+Because the phrase opens the vault, a recovery leaves the account owing a key
+rotation: the phrase that was just used, and every copy of it, still works until
+that rotation replaces the collection key and issues a new phrase. The server
+refuses writes until it is done, and the client does it immediately. If a
+recovery is interrupted before that, finish it.
+
+### Your password protects a copy of your collection key
+
+The server stores your collection key wrapped under a key derived from your
+password with Argon2id (64 MiB, 3 passes). That wrap is what lets you sign in on
+a new device with only your password.
+
+It also means that **someone who steals the database can attack your password
+offline.** Argon2id makes each guess expensive, but a guessable password is
+guessable. Use a long one. This is the single most load-bearing choice you make
+as a user.
+
+A session token is weaker than the password, deliberately:
+
+- A token alone can read ciphertext and metadata. It cannot decrypt anything.
+- A token alone cannot write, because a write needs a manifest signed by a
+  device's private keys, which live only on that device.
+- A token more than five minutes old cannot rotate the key, change the password
+  or username, revoke a device, or delete the account. Those need a fresh login.
+
+### A device holds the key, so losing one matters
+
+Every enrolled device holds the collection key, wrapped to its own X-Wing key
+pair. Revoking a device rotates the collection key and re-encrypts the whole
+vault under a new one, so the revoked device cannot read anything written after
+that point. It keeps whatever it had already synced; nothing can take that back.
+
+Pairing a new device requires both devices at once and a confirmation code that
+has to match on both screens, so the server cannot stand in the middle of a
+pairing.
+
+## Transport, and who the certificate authority is
+
+Sealbook requires TLS 1.3 and refuses any key exchange but the hybrid
+post-quantum one, X25519MLKEM768, in both directions: the client rejects a
+server that offers only classical X25519, so a TLS-terminating proxy cannot
+quietly downgrade the connection.
+
+In `self-signed` mode, which is the shipped default, **you are the certificate
+authority.** Clients pin the certificate your server generated. That is safe
+once a client has the right certificate, and trust-on-first-use before that: a
+client that accepts whatever it is handed on its first connection would accept
+an interceptor's certificate just as readily. Compare the SHA-256 fingerprint
+the server logs at startup against what your client reports, over some channel
+other than the connection you are checking.
+
+In `provided` mode a public CA vouches for the name instead. In `proxy` mode
+your reverse proxy holds the certificate clients check, and the hop from the
+proxy to Sealbook is secured separately; everything the proxy terminates, the
+proxy can see at the TLS layer — though not your plaintext, which is encrypted
+beneath it.
+
+## Post-quantum posture
+
+The concern is harvest-now-decrypt-later: traffic captured today and decrypted
+by a quantum computer later.
+
+- **Transport:** X25519MLKEM768, required rather than preferred.
+- **Key wrapping:** X-Wing, a hybrid of X25519 and ML-KEM-768, for every copy of
+  the collection key handed to a device.
+- **Signatures:** every device signature is a dual signature, ML-DSA-65 and
+  Ed25519, and both must verify.
+- **Symmetric:** XChaCha20-Poly1305, which needs no replacement.
+
+The classical halves are still there on purpose: a break in the post-quantum
+scheme should not be a break in Sealbook. The one place this is not true is the
+self-signed certificate's own signature, which is ECDSA P-256; that is why those
+certificates expire after a year rather than lasting indefinitely.
+
+## Out of scope
+
+Things Sealbook does not and cannot defend against:
+
+- **A compromised device.** It holds the collection key. Malware on your laptop
+  reads your vault, and no server-side property changes that.
+- **A compromised client build.** If the code running on your device is not the
+  code in these repositories, none of the above holds.
+- **Losing both your password and your phrase.** There is no third path. The
+  server cannot help; it has no form of your key that it can open.
+- **Traffic analysis.** See what the server necessarily knows, above.
+- **Denial of service.** Rate limits and quotas bound what one account can cost
+  the server, but a determined attacker who can reach the port can make it
+  unavailable.
+- **Someone reading over your shoulder.** Still a thing.
+
+## If you are running this for other people
+
+- Close registration once their accounts exist: `SEALBOOK_DISABLE_REGISTRATION=1`.
+  Until you do, anyone who can reach the port can create an account.
+- Give them the certificate fingerprint out of band, if you are using
+  `self-signed`.
+- Tell them the phrase is the account. Someone who treats it as a throwaway
+  hint has no recovery path, and someone who leaves it lying around has no
+  account security.
+- Keep backups, and check that they restore. Nothing in the protocol protects
+  you from the server losing data.
