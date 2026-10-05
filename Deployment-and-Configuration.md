@@ -78,6 +78,9 @@ the certificate to a client:
 docker compose cp sealbook:/data/tls/cert.pem ./cert.pem
 ```
 
+A generated certificate expires after a year and is then replaced; see
+[Lifetime and renewal](#lifetime-and-renewal).
+
 ### `provided`
 
 Bind-mount a certificate and key into the data directory:
@@ -107,6 +110,38 @@ environment:
   SEALBOOK_TLS_MODE: proxy
   SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8"
 ```
+
+### Lifetime and renewal
+
+A certificate Sealbook generates is valid for 365 days. The expiry date is
+recorded in `cert-not-after` beside it, and the startup log prints it along with
+the days remaining. From 30 days out the log warns on every start, and once a day
+while the server runs.
+
+What happens at the end of that year depends on who checks the certificate:
+
+- In `proxy` mode nothing pins it, so it is replaced 30 days before it expires.
+  The proxy-to-server hop never breaks, and no action is needed.
+- In `self-signed` mode clients pin it, so it is kept until it actually expires
+  and is replaced then. Every client needs the new copy before it can connect
+  again, which is the same cost as letting the certificate lapse, so the
+  replacement is not brought forward to a date nobody chose.
+
+Replacement does not need a restart: a running server reloads the new certificate
+itself and logs the new fingerprint. In `self-signed` mode, copy the certificate
+to each client again and re-pin it.
+
+To re-pin at a time of your choosing rather than on the expiry date, delete the
+`tls` directory and restart. That generates a new certificate immediately:
+
+```bash
+docker compose exec sealbook rm -rf /data/tls
+docker compose restart sealbook
+```
+
+In `provided` mode Sealbook does not read the expiry date, so nothing is logged
+and nothing is renewed; that is your CA's job and the server only needs a restart
+afterwards.
 
 The proxy must support Sealbook's `X25519MLKEM768` TLS handshake. See [Behind a
 reverse proxy](#behind-a-reverse-proxy) for rate-limiting configuration.
