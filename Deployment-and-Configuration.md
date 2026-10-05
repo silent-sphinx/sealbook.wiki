@@ -232,7 +232,8 @@ script restores a copy and starts a real server against it.
 
 ## Running from source
 
-For development, install a recent stable Rust toolchain and run:
+For development, install Rust 1.88 or newer, which is the minimum the crates
+declare, and run:
 
 ```bash
 cargo run -p sealbook-server
@@ -240,3 +241,6 @@ cargo run -p sealbook-server
 
 The server listens on `https://127.0.0.1:8443`, creates `sealbook.db` and `tls/`,
 and generates a local certificate. This mode is for development, not production.
+
+Building the whole workspace needs 1.91, which the Android bindings' own
+dependencies require; the server, CLI and web crates build on 1.88.
