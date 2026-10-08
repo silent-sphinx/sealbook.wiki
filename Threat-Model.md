@@ -95,8 +95,13 @@ recovery is interrupted before that, finish it.
 ### Your password protects a copy of your collection key
 
 The server stores your collection key wrapped under a key derived from your
-password with Argon2id (64 MiB, 3 passes). That wrap is what lets you sign in on
-a new device with only your password.
+password with Argon2id (64 MiB, 3 passes). That wrap is what lets a device
+recover the collection key from your password alone, which is how a device keeps
+working after a key rotation performed somewhere else.
+
+It is not a way onto a new device. Signing in is bound to a device the account
+has already enrolled, so a device the account has never seen still has to be
+paired from an existing one or brought in with the recovery phrase.
 
 It also means that **someone who steals the database can attack your password
 offline.** Argon2id makes each guess expensive, but a guessable password is
@@ -140,7 +145,7 @@ other than the connection you are checking.
 In `provided` mode a public CA vouches for the name instead. In `proxy` mode
 your reverse proxy holds the certificate clients check, and the hop from the
 proxy to Sealbook is secured separately; everything the proxy terminates, the
-proxy can see at the TLS layer — though not your plaintext, which is encrypted
+proxy can see at the TLS layer, though not your plaintext, which is encrypted
 beneath it.
 
 ## Post-quantum posture

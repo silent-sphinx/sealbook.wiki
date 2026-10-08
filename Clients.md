@@ -1,0 +1,145 @@
+# Clients
+
+The server stores your vault but gives you no way to read it. Everything you
+actually do happens in a client, which is where your data is encrypted and
+decrypted. This page covers the three that exist and how to connect each one.
+
+## Which one to use
+
+| | Web | Android | CLI |
+| --- | --- | --- | --- |
+| Contacts and address books | Yes | Yes | Names and emails only |
+| Calendars and events | Yes | Yes | Basic |
+| Repeating events | Yes | Yes | No |
+| Notes and notebooks | Yes | No | Yes |
+| Import and export | Contacts, calendars, notes | Contacts, calendars | No |
+| Pair a new device | Yes | Yes | Yes |
+| Recover an account | Yes | Yes | Yes |
+| Where it runs | Any current browser | Android | macOS, Linux, Windows |
+
+The web client is the most complete. The CLI is useful for scripting and for
+checking what is really in the vault, but it is a thin tool rather than a
+comfortable one: it handles only a contact's name and email address, and it
+cannot make repeating events. Editing a richer record with it removes the parts
+it cannot see, which [CLI reference](CLI#contacts) explains.
+
+All three write the same data, so a contact you add on your phone opens in the
+browser and in the CLI unchanged.
+
+## Pointing a client at your server
+
+Every client needs the server's address, for example
+`https://sealbook.lan:8443`. The address has to be one the server's certificate
+covers, which for a self-signed certificate means it has to appear in
+`SEALBOOK_TLS_SANS`. Connecting by an address that is not listed will be
+refused, even if it reaches the right machine.
+
+Sealbook requires TLS 1.3 with a post-quantum key exchange and will not accept
+anything less, in either direction. That is deliberate, and it has one practical
+consequence: anything sitting between your client and the server has to pass the
+connection through untouched rather than terminating it. If you are putting
+Sealbook behind Tailscale, see
+[Self-hosting Sealbook](Self‐Hosting-Sealbook), which covers exactly this.
+
+## The web client
+
+The web client runs entirely in your browser. It is served as static files, and
+the server it is served from does not have to be the Sealbook server.
+
+### Browser requirements
+
+Your browser must support the hybrid post-quantum TLS handshake:
+
+- Chrome or Edge 131 and later
+- Firefox 132 and later
+- Safari 26 and later
+
+Older browsers cannot connect at all. This shows up as a connection failure
+rather than a useful message, so it is worth checking first if nothing is
+working.
+
+### Running it
+
+The [sealbook-web](https://github.com/silent-sphinx/sealbook-web) repository has
+a Docker image:
+
+```bash
+docker compose up --build
+```
+
+Then open `http://localhost:8080` and set your server address in the connection
+settings. The repository's README covers building from source.
+
+### Certificates
+
+If your server uses a self-signed certificate, your browser will not trust it
+until you tell it to. Visit the server's own address once, for example
+`https://sealbook.lan:8443/health`, and accept the certificate there. After
+that the web client can talk to it.
+
+Compare the certificate fingerprint your browser shows against the one the
+server prints when it starts. Do that over some other channel, not over the
+connection you are checking.
+
+If the web client is served from a different address than the Sealbook server,
+add that address to `SEALBOOK_CORS_ORIGINS` on the server or its requests will
+be blocked.
+
+## The Android app
+
+[sealbook-android](https://github.com/silent-sphinx/sealbook-android) is built
+with Jetpack Compose. It covers contacts, address books, calendars and events
+including repeating ones, and imports and exports contact files and `.ics`
+calendars. It does not do notes.
+
+Set the server address from the gear icon on the login screen.
+
+Release builds trust only the certificates your phone already trusts, which
+means a self-signed Sealbook certificate will not work with a release build. Use
+a certificate from a public CA, or from Tailscale, for a phone you actually
+carry around. Debug builds can be given one extra certificate to trust, which is
+what the app's README describes for development.
+
+Device secrets are kept in Android's secure storage.
+
+## The CLI
+
+The CLI ships in the main [sealbook](https://github.com/silent-sphinx/sealbook)
+repository. You need Rust 1.88 or newer:
+
+```bash
+cargo run -p sealbook-cli -- --help
+```
+
+It needs three things to find your account:
+
+- `--server`, the server address. Defaults to `https://127.0.0.1:8443`.
+- `--tls-ca`, a copy of the server's certificate. Defaults to `cert.pem` in the
+  current directory.
+- `--state`, the file holding this device's keys. Defaults to
+  `.sealbook-state.json` in the current directory.
+
+Copy the certificate out of a Docker deployment with:
+
+```bash
+docker compose cp sealbook:/data/tls/cert.pem ./cert.pem
+```
+
+The state file is this device's identity. It is encrypted, and losing it means
+losing this device, not your account: pair again, or recover with your phrase.
+Do not copy it to another machine to save pairing. Two machines sharing one
+device identity is not a configuration the protocol expects.
+
+See [CLI reference](CLI) for the commands.
+
+## Using more than one client
+
+Nothing special is needed. Pair each one, and they all read and write the same
+vault. Changes show up on the other devices the next time they sync.
+
+An account can have 16 devices enrolled at once. The web client in a given
+browser counts as one, and so does each CLI state file. Clearing your browser
+storage destroys that device, and getting back in means pairing again or using
+your recovery phrase, which takes a new slot either way. If you reach the limit,
+revoke the devices you no longer use; see
+[Devices and pairing](Devices-and-Pairing).

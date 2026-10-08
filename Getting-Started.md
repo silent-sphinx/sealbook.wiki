@@ -1,0 +1,97 @@
+# Getting started
+
+This page takes you from nothing to a working vault with your contacts,
+calendars and notes in it. It assumes someone has already put a Sealbook server
+somewhere you can reach. If that someone is you, start with
+[Deployment and configuration](Deployment-and-Configuration) and come back here.
+
+Before you put anything real in Sealbook, read the
+[Threat model](Threat-Model). It is short, and it tells you what you are
+trusting.
+
+## What you need
+
+Two things:
+
+1. **A server.** One server holds everyone's vaults. It stores encrypted data
+   and nothing else, so it never needs to be told what your contacts are.
+2. **A client.** This is the part you actually use. There is a web client, an
+   Android app and a command-line tool. See [Clients](Clients) for what each one
+   can do and how to point it at your server.
+
+Sealbook always uses TLS, and on a home network or VPN the server makes its own
+certificate. Your client has to be given a copy of that certificate before it
+will connect. [Clients](Clients) covers how, per client.
+
+## Create your account
+
+Open your client, point it at your server address, and register with a username
+and a password.
+
+Two things about the password, because they are easy to get wrong and expensive
+to get wrong:
+
+- It never leaves your device, not even as a hash. The server cannot tell you
+  what it is, reset it, or check it for you.
+- It is what protects your data if someone ever walks off with the server's
+  database. A long password is the single most useful thing you can do here. A
+  short one can be guessed offline, at the attacker's leisure.
+
+Registration is open until the person running the server closes it. If you get
+turned away, ask them to let you in.
+
+## Write down your recovery phrase
+
+The moment your account is created you are shown 24 words. **They are shown
+once.** Write them down on paper before you click past them.
+
+Those words are not a hint and not a second factor. Anyone holding them can
+reset your password, add their own device to your account, and read everything
+in your vault. Treat them the way you would treat the backup phrase for a
+crypto wallet: on paper, somewhere physical, not in a password manager that
+syncs to a service you do not control.
+
+They are also the only way back in if you forget your password. There is no
+other path, and the server genuinely cannot help. See
+[Recovery and passwords](Recovery-and-Passwords).
+
+## Put your data in
+
+New accounts start with one address book, one calendar and one notebook, so you
+can begin adding things straight away. You can make more of any of them later.
+
+If you already keep contacts or calendars somewhere else, you can bring them
+over instead of retyping them. The web client and the Android app both import
+vCard and CSV contact files and `.ics` calendar files, which is what Apple
+Contacts, Google Contacts, Outlook, Thunderbird and most spreadsheets will
+export. See [Contacts, calendars and notes](Contacts-Calendars-and-Notes).
+
+## Add your other devices
+
+Your phone and your laptop each need to be added to the account. You cannot do
+this by typing your password into the new device on its own, because a device
+needs a copy of the key that opens your vault and only a device that already has
+it can hand it over.
+
+So pairing uses both devices at once, and shows a short code that has to match
+on both screens. Check it, do not skip it. That check is what stops the server
+standing in the middle of the process. Full instructions are in
+[Devices and pairing](Devices-and-Pairing).
+
+## Close registration
+
+If the server is yours, this is the last setup step. Once everyone who needs an
+account has one, set `SEALBOOK_DISABLE_REGISTRATION: 1` and restart. Until you
+do, anyone who can reach the port can sign up.
+
+Existing accounts and device pairing carry on working normally.
+
+## Where to go next
+
+- [Clients](Clients) for setting up the web client, the Android app or the CLI.
+- [Contacts, calendars and notes](Contacts-Calendars-and-Notes) for what you can
+  store and how to import and export it.
+- [Devices and pairing](Devices-and-Pairing) for adding and removing devices.
+- [Recovery and passwords](Recovery-and-Passwords) for the recovery phrase,
+  password changes and what to do if something is lost.
+- [Troubleshooting](Troubleshooting) when something will not connect.

@@ -1,0 +1,195 @@
+# Contacts, calendars and notes
+
+What you can keep in Sealbook, how it is organised, and how to bring data in and
+take it out again.
+
+## One vault, three kinds of thing
+
+Everything lives in a single encrypted vault. Your contacts, your calendar
+events and your notes are all sealed with the same key and sit side by side.
+
+The server cannot tell them apart. Every item is stored under one label that
+says nothing but "a sealed Sealbook object", and what kind of thing it really is
+travels inside the encryption. So the server does not learn that you have 400
+contacts and two notes, and when you delete something it does not learn what
+kind of thing you deleted.
+
+Items are grouped into containers: **address books** for contacts, **calendars**
+for events, **notebooks** for notes. A new account gets one of each, and you can
+make more at any time.
+
+## Contacts
+
+A contact can hold what you would expect: names, phone numbers, email
+addresses, postal addresses, organisations and notes.
+
+Dates such as birthdays can be partial. If you know someone's birthday but not
+the year, you can say so, rather than inventing a year and remembering that you
+invented it.
+
+The web client can also attach a photo, which is cropped and resized in your
+browser before it is encrypted.
+
+### Address books
+
+Use more than one when you want a real separation, for example work and
+personal. Contacts belong to one book, and you can list or export a single book
+on its own.
+
+### Richer profiles
+
+The web client can keep much more than contact details, if you want it to: how
+you met, interests, music and food, pets, career history, family and friends,
+relationships, and a timeline of life events.
+
+This is optional, and the setup flow asks whether you want it when you first
+sign in. If you choose not to, contacts stay simple. You can change your mind
+later.
+
+Two things to know about these extra sections:
+
+- The Android app and the CLI do not display them. They are not lost, they are
+  just not shown.
+- **Editing such a contact with the CLI will delete them.** See
+  [Editing with the CLI](#editing-with-the-cli) below.
+
+## Calendars and events
+
+Events have a title, a start, an optional end, a location, participants and
+notes, and belong to a calendar. Calendars have a name and a colour.
+
+An event is either **timed** or **all day**, and the distinction is handled
+properly rather than fudged:
+
+- A **timed** event remembers the time zone it was created in, so a 9am meeting
+  stays at 9am when the clocks change and when you travel.
+- An **all day** event is stored as plain dates with no time zone, and its end
+  date is included in the event. A two-day event ends on the second day, not
+  the morning of the third.
+
+### Repeating events
+
+The web client and the Android app handle repeating events: daily, weekly,
+monthly by date or by position in the month such as the third Thursday, and
+yearly. You can set an interval, for example every two weeks, and either an end
+date or a number of occurrences.
+
+The CLI does not create repeating events.
+
+Sealbook stores a repeat rule as a short, explicit description rather than as
+the free-form rule string that calendar files use. The upside is that every
+client agrees exactly what a series means. The tradeoff shows up on import, and
+it is deliberate: if a calendar file contains a repeat rule too unusual to
+express this way, the rule is dropped and the first event is kept, rather than
+being approximated. An approximation would put appointments on days the file
+never mentioned, which is worse than an obviously missing repeat.
+
+## Notes and notebooks
+
+Notes are Markdown. Each has a title and a body, and lives in a notebook.
+
+Within a notebook, notes form a **tree**: a note can sit underneath another one,
+so you can keep a topic and its sub-topics together instead of in one long flat
+list.
+
+The web client has a proper editor with the usual formatting, lists, links, code
+blocks and tables. Tables can have merged cells, background shading and set row
+heights. Those extras are stored in a way other tools ignore cleanly, so a note
+with a formatted table still renders as an ordinary table in anything else that
+reads Markdown, without visible clutter.
+
+**Notes are web only.** The CLI can add, read, edit and delete them. The Android
+app does not support notes at all.
+
+## Importing your existing data
+
+The web client and the Android app both import:
+
+- **Contacts** from vCard (`.vcf`), which is what Apple Contacts, Google
+  Contacts, Outlook and Android export, and from CSV, which is what
+  spreadsheets and Thunderbird export.
+- **Calendars** from `.ics`, which almost every calendar application exports.
+
+The web client also imports notes from Markdown, plain text, and its own JSON
+format.
+
+Import happens in your client. The file is read, encrypted, and uploaded. It is
+never sent anywhere in readable form.
+
+Pasted content gets some latitude on the way in. A table that a strict Markdown
+reader would reject, for instance, is repaired rather than mangled, on the
+principle that nothing in something you paste should be silently destroyed.
+
+## Exporting
+
+From the web client you can export:
+
+- Contacts as vCard, CSV or JSON.
+- Calendars as `.ics`.
+- Notes as Markdown or JSON.
+
+For contacts and notes, **JSON is the complete one.** vCard, CSV, `.ics` and
+Markdown are readable by other software, which also means they can only carry
+what that format has a place for. Richer contact profiles and note tree
+structure survive a JSON export and not a vCard or Markdown one.
+
+So if you are exporting in order to read your data elsewhere, use the portable
+format. If you are exporting to keep a copy of your vault, use JSON.
+
+An export is written in plain text, unencrypted, wherever you put it. That is
+the point of an export, but it does mean the file deserves the same care as the
+data in it.
+
+## Editing with the CLI
+
+One sharp edge worth knowing before it costs you anything.
+
+When the CLI edits a contact or a note, it rebuilds the record from the values
+you passed on the command line. Anything it has no flag for is not preserved, it
+is written away.
+
+```bash
+# This contact now has a name, an email and nothing else.
+sealbook contacts update --id <uuid> --name "Ada Lovelace" --email ada@example.com
+```
+
+If that contact had phone numbers, a postal address, a birthday, a photo or any
+of the richer profile sections, they are gone after that command. The same
+applies to `notes update`, which drops a note's position in its tree and its
+pinned status.
+
+The safe rule: **use the web client to edit anything the CLI cannot see.** The
+CLI is at its best creating, listing and reading, where this does not arise.
+
+## Limits
+
+| | Default |
+| --- | --- |
+| Size of one item | 8 MiB |
+| Items per account | 50,000 |
+| Total stored per account | 64 MiB |
+| Devices per account | 16 |
+
+The per-account figures are set by whoever runs the server and can be raised;
+see [Storage limits](Deployment-and-Configuration#storage-limits). The 8 MiB
+per item is fixed.
+
+Sizes are rounded up before encryption, so the server sees roughly how large
+something is but not exactly. A small contact and a slightly larger one look
+identical to it.
+
+## Keeping your own backups
+
+Sealbook is in early development, and the usual advice applies: do not let it
+be the only copy of anything you care about.
+
+Two different things are worth backing up, and they protect against different
+problems:
+
+- **An export from your client** protects you from losing your account, your
+  phrase, or your trust in the software. You can read it without Sealbook.
+- **A server backup** protects the server's data from disk failure. It is
+  encrypted, so it is only useful to someone who still has their credentials.
+  See [Backups](Deployment-and-Configuration#backups).
+
+Having one does not give you the other.
