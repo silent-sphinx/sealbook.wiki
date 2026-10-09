@@ -36,6 +36,9 @@ data is encrypted on your device, and the server only ever stores ciphertext.
   running from source.
 - [Self-hosting Sealbook](Self‐Hosting-Sealbook) covers putting Sealbook behind
   Tailscale, including why it has to be `tailscale serve --tcp`.
+- [Protocol versions and upgrades](Protocol-Versions-and-Upgrades) covers what
+  happens when a client and a server are different ages, and what changes when
+  the protocol does.
 
 ## When something breaks
 
