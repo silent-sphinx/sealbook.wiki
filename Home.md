@@ -1,8 +1,9 @@
 # Sealbook
 
 Documentation for [Sealbook](https://github.com/silent-sphinx/sealbook), a fully
-end-to-end encrypted, self-hosted vault for contacts, calendars and notes. Your
-data is encrypted on your device, and the server only ever stores ciphertext.
+end-to-end encrypted, self-hosted vault for contacts, calendars, notes and
+bookmarks. Your data is encrypted on your device, and the server only ever
+stores ciphertext.
 
 > [!WARNING]
 > Sealbook is in early development. Do not let it be the only copy of anything
@@ -21,8 +22,9 @@ data is encrypted on your device, and the server only ever stores ciphertext.
 
 - [Clients](Clients) covers the web client, the Android app and the CLI: what
   each one can do, and how to point it at your server.
-- [Contacts, calendars and notes](Contacts-Calendars-and-Notes) covers what you
-  can store, how it is organised, and how to import and export it.
+- [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks)
+  covers what you can store, how it is organised, and how to import and export
+  it.
 - [Devices and pairing](Devices-and-Pairing) covers adding a device, why your
   password alone cannot do it, and what removing one costs.
 - [Recovery and passwords](Recovery-and-Passwords) covers your password, your 24
@@ -39,6 +41,8 @@ data is encrypted on your device, and the server only ever stores ciphertext.
 - [Protocol versions and upgrades](Protocol-Versions-and-Upgrades) covers what
   happens when a client and a server are different ages, and what changes when
   the protocol does.
+- [Object schemas](Object-Schemas) is the reference for every kind of thing a
+  vault holds: content types, reserved ids and payload keys.
 
 ## When something breaks
 

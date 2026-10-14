@@ -226,7 +226,7 @@ tree and its pinned status all go.
 
 This cannot be undone from the client. Restore from an export if you have one,
 and edit those records in the web client from now on. See
-[Editing with the CLI](Contacts-Calendars-and-Notes#editing-with-the-cli).
+[Editing with the CLI](Contacts-Calendars-Notes-and-Bookmarks#editing-with-the-cli).
 
 ### An imported repeating event lost its repeat
 

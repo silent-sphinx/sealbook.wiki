@@ -18,9 +18,10 @@ of your collection key that the server holds.
 Objects are encrypted on the device before they are sent. The collection key
 that opens them is never uploaded in usable form.
 
-- **Contents.** Contacts, calendar events, notes and the address books,
-  calendars and notebooks holding them are sealed with XChaCha20-Poly1305 under
-  a per-collection key.
+- **Contents.** Contacts, calendar events, notes, bookmarks and the address
+  books, calendars, notebooks and collections holding them are sealed with
+  XChaCha20-Poly1305 under a per-collection key. A bookmark's address is part of
+  its payload, so the server does not learn which sites you save.
 - **What kind of thing each object is.** Every row is stored under one content
   type, `application/sealbook.sealed`, and the real type travels inside the
   encrypted envelope. The server refuses a write that labels itself anything
@@ -31,6 +32,10 @@ that opens them is never uploaded in usable form.
   length.
 - **Your password.** Authentication is OPAQUE, an asymmetric password-authenticated
   key exchange: the password never leaves the device, not even hashed.
+- **Which sites you bookmark.** No client fetches a saved address, for a page
+  title, a favicon, a preview or anything else. A request like that would tell
+  the site, and anyone watching the connection, that this account holds that
+  address, and no encryption on the Sealbook side would help.
 
 ## What the server necessarily knows
 

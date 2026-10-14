@@ -1,12 +1,13 @@
-# Contacts, calendars and notes
+# Contacts, calendars, notes and bookmarks
 
 What you can keep in Sealbook, how it is organised, and how to bring data in and
 take it out again.
 
-## One vault, three kinds of thing
+## One vault, four kinds of thing
 
 Everything lives in a single encrypted vault. Your contacts, your calendar
-events and your notes are all sealed with the same key and sit side by side.
+events, your notes and your bookmarks are all sealed with the same key and sit
+side by side.
 
 The server cannot tell them apart. Every item is stored under one label that
 says nothing but "a sealed Sealbook object", and what kind of thing it really is
@@ -15,8 +16,8 @@ contacts and two notes, and when you delete something it does not learn what
 kind of thing you deleted.
 
 Items are grouped into containers: **address books** for contacts, **calendars**
-for events, **notebooks** for notes. A new account gets one of each, and you can
-make more at any time.
+for events, **notebooks** for notes, **collections** for bookmarks. A new account
+gets one of each, and you can make more at any time.
 
 ## Contacts
 
@@ -98,8 +99,33 @@ heights. Those extras are stored in a way other tools ignore cleanly, so a note
 with a formatted table still renders as an ordinary table in anything else that
 reads Markdown, without visible clutter.
 
-**Notes are web only.** The CLI can add, read, edit and delete them. The Android
-app does not support notes at all.
+Notes are supported by the web client, the Android app and the CLI.
+
+## Bookmarks and collections
+
+A bookmark is a saved web address, with a title, your own notes about why you
+saved it, and tags.
+
+Bookmarks live in **collections**, and unlike notebooks, collections nest: a
+collection can sit inside another one, so you can keep "Work / Rust / Async"
+without inventing a naming scheme. Selecting a collection shows everything in it
+including the collections beneath it.
+
+Deleting a collection does not delete what was in it. The bookmarks and any
+collections inside it move up one level, to the parent, or to the default
+collection if there was no parent. There is no undo in a Sealbook vault, so
+nothing is removed that you did not name.
+
+**Sealbook never opens a bookmark.** It does not fetch the page to fill in a
+title, and it does not download a favicon. Doing either would tell the site in
+question that this account holds that address, which is exactly the thing the
+vault exists to prevent. The title is whatever you type, defaulting to the
+address itself.
+
+Bookmarks are supported by the web client and the CLI. The Android app does not
+show them yet; because every client ignores object types it does not recognise,
+an Android app that predates bookmarks syncs the rest of the vault normally and
+leaves them alone.
 
 ## Importing your existing data
 

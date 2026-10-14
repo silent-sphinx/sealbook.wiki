@@ -11,8 +11,9 @@ decrypted. This page covers the three that exist and how to connect each one.
 | Contacts and address books | Yes | Yes | Names and emails only |
 | Calendars and events | Yes | Yes | Basic |
 | Repeating events | Yes | Yes | No |
-| Notes and notebooks | Yes | No | Yes |
-| Import and export | Contacts, calendars, notes | Contacts, calendars | No |
+| Notes and notebooks | Yes | Yes | Yes |
+| Bookmarks and collections | Yes | No | Yes |
+| Import and export | Contacts, calendars, notes | Contacts, calendars, notes | No |
 | Pair a new device | Yes | Yes | Yes |
 | Recover an account | Yes | Yes | Yes |
 | Where it runs | Any current browser | Android | macOS, Linux, Windows |

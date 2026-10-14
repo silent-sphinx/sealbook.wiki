@@ -241,10 +241,49 @@ one body to standard output exactly as stored, so it pipes cleanly:
 sealbook notes show --id <uuid> > note.md
 ```
 
-> [!WARNING]
-> `notes update` has the same behaviour as `contacts update`. It rebuilds the
-> note, so a note that sat inside another note in the tree is flattened out of
-> it, and a pinned note is unpinned. The title and body are what survive.
+`notes update` replaces the title and body. Everything else the note carries,
+including its place in the tree and whether it is pinned, is left alone: the CLI
+writes only the keys it owns and merges them onto the stored note.
+
+## Bookmarks
+
+Collections first. They nest, so a collection can sit inside another one:
+
+```bash
+sealbook collection list
+sealbook collection create --name "Reading list"
+sealbook collection rename --id <uuid> --name Recipes
+sealbook collection delete --id <uuid>
+```
+
+`collection rename` changes the name only. Where the collection sits in the tree
+is set from the web client, and a rename made here leaves it where it was.
+
+Then bookmarks. The title is optional and defaults to the address:
+
+```bash
+sealbook bookmarks add --url https://doc.rust-lang.org/book/ --title "The Book"
+sealbook bookmarks add --url example.com/page
+sealbook bookmarks add --url https://example.com/ --collection <uuid>
+```
+
+A bare host is given an `https://` scheme. Nothing is fetched: Sealbook never
+opens a saved address, so the site is not told you have saved it.
+
+Reading them back:
+
+```bash
+sealbook bookmarks list
+sealbook bookmarks list --collection <uuid>
+sealbook bookmarks show --id <uuid>
+sealbook bookmarks delete --id <uuid>
+```
+
+`list` prints one line per bookmark with its collection, title and address.
+`show` prints the address alone, so it pipes into a browser or a downloader.
+
+`bookmarks update` replaces the address and title. The notes and tags a bookmark
+carries are the web client's, and an update made here leaves them as they were.
 
 ## Scripting
 

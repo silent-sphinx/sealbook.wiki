@@ -64,7 +64,7 @@ If you already keep contacts or calendars somewhere else, you can bring them
 over instead of retyping them. The web client and the Android app both import
 vCard and CSV contact files and `.ics` calendar files, which is what Apple
 Contacts, Google Contacts, Outlook, Thunderbird and most spreadsheets will
-export. See [Contacts, calendars and notes](Contacts-Calendars-and-Notes).
+export. See [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks).
 
 ## Add your other devices
 
@@ -89,7 +89,7 @@ Existing accounts and device pairing carry on working normally.
 ## Where to go next
 
 - [Clients](Clients) for setting up the web client, the Android app or the CLI.
-- [Contacts, calendars and notes](Contacts-Calendars-and-Notes) for what you can
+- [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks) for what you can
   store and how to import and export it.
 - [Devices and pairing](Devices-and-Pairing) for adding and removing devices.
 - [Recovery and passwords](Recovery-and-Passwords) for the recovery phrase,
