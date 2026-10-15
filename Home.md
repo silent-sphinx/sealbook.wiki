@@ -15,6 +15,8 @@ stores ciphertext.
   want to set up your account.
 - **[Threat model](Threat-Model)** if you are deciding whether to trust Sealbook
   with your data. Read this before you do.
+- **[Protocol overview](Protocol-Overview)** if you want the shape of how it all
+  fits together, in diagrams, before the detailed reference pages.
 - **[Deployment and configuration](Deployment-and-Configuration)** if you are
   the one running the server.
 
