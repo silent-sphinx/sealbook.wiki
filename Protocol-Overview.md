@@ -8,8 +8,10 @@ wire formats, [Devices and pairing](Devices-and-Pairing) and
 when a version does.
 
 The authoritative copy of everything drawn here is the server repository:
-`crates/sealbook-protocol` for the wire types and `crates/sealbook-crypto` for
-the cryptography.
+`crates/sealbook-protocol` for the wire types, `crates/sealbook-crypto` for the
+cryptography, and `crates/sealbook-core` for the client side of every flow. Core
+is the one implementation all the clients call; [Client architecture](Client-Architecture)
+shows how it is shared and tested.
 
 ## Where the trust lives
 
@@ -23,7 +25,7 @@ flowchart LR
         pw["Password"]
         phrase["24 recovery words"]
         ck["Collection key<br/>(XChaCha20-Poly1305)"]
-        obj["Objects: contacts,<br/>calendars, notes, bookmarks"]
+        obj["Objects: contacts, calendars,<br/>notes, bookmarks, tasks"]
         att["Attachment keys"]
     end
 
@@ -112,6 +114,22 @@ A reader dispatches on the inner content type. If it does not recognise the
 type, it leaves the object stored and sealed rather than rendering it as
 something else. See [Object schemas](Object-Schemas) for the envelope layout and
 the type table.
+
+## Who runs each step
+
+Each flow below is decided by core and carried out by the client. The client
+moves bytes; core builds each request and judges each response.
+
+```mermaid
+flowchart LR
+    ui["Client UI"] --> host["Host: transport,<br/>storage"]
+    host -->|"request bytes"| srv["Server"]
+    srv -->|"response bytes"| host
+    host <-->|"what to send /<br/>is this acceptable"| core["sealbook-core<br/>keys, signatures,<br/>manifest and roster checks,<br/>payload rules"]
+
+    classDef c fill:#0d47a115,stroke:#1565c0;
+    class core c
+```
 
 ## Writing, and proving the server did not cheat
 

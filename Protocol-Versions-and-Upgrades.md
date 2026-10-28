@@ -46,14 +46,27 @@ the server choose how a payload is parsed.
 
 ## Fields a client does not recognise
 
-Clients preserve them. When you edit a contact, note, calendar or setting, the
-save merges your changes onto the payload as it was stored, so a field written by
-a newer client survives an edit made on an older one.
+Clients preserve them. When you edit a contact, note, calendar, task or setting,
+the save merges your changes onto the payload as it was stored, so a field
+written by a newer client survives an edit made on an older one.
+
+This reaches inside lists. A key a newer client added to one email address, one
+phone number, one work entry, one date, one social account or one repeat rule is
+carried through a save too, and so is a feature flag in the account settings
+that this build has no switch for.
 
 This matters more than it sounds. Without it, opening a note on an older client
-and saving it would silently drop whatever the newer one had added — not an error
-anyone would see, just data quietly gone. If you run clients of different ages
-against one vault, this is the behaviour that makes it safe.
+and saving it would silently drop whatever the newer one had added. That is not
+an error anyone would see, just data quietly gone. If you run clients of
+different ages against one vault, this is the behaviour that makes it safe.
+
+A save also keeps the schema version honest. If the stored payload declares a
+later minor version than the one the editing client writes, the stored version
+is kept rather than being stamped back down, because the payload still carries
+the keys that version added.
+
+The known holes are narrow: unknown keys inside the `nthWeekday` part of a repeat
+rule are dropped on a save.
 
 What is *not* preserved is a field the editing client owns and you have just
 cleared. Clearing a nickname removes it, rather than the old value merging back
@@ -62,8 +75,9 @@ in.
 ## Running a mixed set of clients
 
 Within one major payload version and one wire protocol, any mix is fine: the web
-client, the Android app and the CLI all write the same envelope and the same
-payload schema, from shared code rather than three implementations.
+client, the Firefox extension, the Android app and the CLI all write the same
+envelope and the same payload schema, from one shared implementation rather
+than four. See [Client architecture](Client-Architecture).
 
 Across a wire protocol bump, update the server first. Clients refuse a server
 they do not understand, so the alternative order leaves every client erroring
@@ -85,9 +99,11 @@ every collection. Only then is it safe to delete.
 
 **Payload schema.** Bump the minor for a field an older reader can ignore. Bump
 the major only for a change that would make an older reader misread something it
-already understands — a field changing meaning or type, not a field being added.
-Add new keys to the owning type's key list in the same commit, or a save will
-treat them as someone else's and both write and preserve them.
+already understands, which means a field changing meaning or type, not a field
+being added. Add new keys to the owning type's key list in `sealbook-core` in the
+same commit, or a save will treat them as someone else's and both write and
+preserve them. Add a fixture case for the new key as well, so every client is
+checked against it.
 
 **Database schema.** Raise `SCHEMA_VERSION` and add a step to `migrate` in
 `crates/sealbook-server/src/db.rs`. The version is stored in SQLite's

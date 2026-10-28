@@ -2,21 +2,22 @@
 
 The server stores your vault but gives you no way to read it. Everything you
 actually do happens in a client, which is where your data is encrypted and
-decrypted. This page covers the three that exist and how to connect each one.
+decrypted. This page covers the four that exist and how to connect each one.
 
 ## Which one to use
 
-| | Web | Android | CLI |
-| --- | --- | --- | --- |
-| Contacts and address books | Yes | Yes | Names and emails only |
-| Calendars and events | Yes | Yes | Basic |
-| Repeating events | Yes | Yes | No |
-| Notes and notebooks | Yes | Yes | Yes |
-| Bookmarks and collections | Yes | No | Yes |
-| Import and export | Contacts, calendars, notes | Contacts, calendars, notes | No |
-| Pair a new device | Yes | Yes | Yes |
-| Recover an account | Yes | Yes | Yes |
-| Where it runs | Any current browser | Android | macOS, Linux, Windows |
+| | Web | Android | CLI | Firefox extension |
+| --- | --- | --- | --- | --- |
+| Contacts and address books | Yes | Yes | Names and emails only | No |
+| Calendars and events | Yes | Yes | Basic | No |
+| Repeating events | Yes | Yes | No | No |
+| Notes and notebooks | Yes | Yes | Yes | No |
+| Bookmarks and collections | Yes | Yes | Yes | Save the current page |
+| Tasks and task lists | Yes | No | No | No |
+| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes | No | No |
+| Pair a new device | Yes | Yes | Yes | Yes |
+| Recover an account | Yes | Yes | Yes | No |
+| Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
 
 The web client is the most complete. The CLI is useful for scripting and for
 checking what is really in the vault, but it is a thin tool rather than a
@@ -24,8 +25,14 @@ comfortable one: it handles only a contact's name and email address, and it
 cannot make repeating events. Editing a richer record with it removes the parts
 it cannot see, which [CLI reference](CLI#contacts) explains.
 
-All three write the same data, so a contact you add on your phone opens in the
-browser and in the CLI unchanged.
+All four write the same data, so a contact you add on your phone opens in the
+browser and in the CLI unchanged. They do this because they share one
+implementation of the protocol and of how each kind of item is stored, rather
+than four that are kept in step by hand. [Client architecture](Client-Architecture)
+explains how, and what is still written separately in each.
+
+A client that does not support a kind of item, such as tasks on Android, leaves
+those items alone rather than hiding or rewriting them.
 
 ## Pointing a client at your server
 
@@ -89,9 +96,10 @@ be blocked.
 ## The Android app
 
 [sealbook-android](https://github.com/silent-sphinx/sealbook-android) is built
-with Jetpack Compose. It covers contacts, address books, calendars and events
-including repeating ones, and imports and exports contact files and `.ics`
-calendars. It does not do notes.
+with Jetpack Compose. It covers contacts and address books, richer contact
+profiles, calendars and events including repeating ones, notes and notebooks,
+and bookmarks. It imports and exports contact files, `.ics` calendars and notes,
+and can export the whole account as one JSON file. It does not do tasks yet.
 
 Set the server address from the gear icon on the login screen.
 
@@ -102,6 +110,18 @@ carry around. Debug builds can be given one extra certificate to trust, which is
 what the app's README describes for development.
 
 Device secrets are kept in Android's secure storage.
+
+## The Firefox extension
+
+[sealbook-firefox](https://github.com/silent-sphinx/sealbook-firefox) puts one
+button in the toolbar that saves the page you are on as a bookmark: a short form
+for the title, collection, tags and a note.
+
+It is not a view onto the web client's session. It pairs as its own device, with
+its own keys, so it shows up in your device list and can be revoked without
+touching anything else. It shares the web client's protocol layer, so it needs a
+sibling checkout of both `sealbook` and `sealbook-web` to build. Its README has
+the steps.
 
 ## The CLI
 

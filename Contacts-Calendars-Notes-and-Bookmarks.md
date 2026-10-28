@@ -3,10 +3,10 @@
 What you can keep in Sealbook, how it is organised, and how to bring data in and
 take it out again.
 
-## One vault, four kinds of thing
+## One vault, five kinds of thing
 
 Everything lives in a single encrypted vault. Your contacts, your calendar
-events, your notes and your bookmarks are all sealed with the same key and sit
+events, your notes, your bookmarks and your tasks are all sealed with the same key and sit
 side by side.
 
 The server cannot tell them apart. Every item is stored under one label that
@@ -16,8 +16,8 @@ contacts and two notes, and when you delete something it does not learn what
 kind of thing you deleted.
 
 Items are grouped into containers: **address books** for contacts, **calendars**
-for events, **notebooks** for notes, **collections** for bookmarks. A new account
-gets one of each, and you can make more at any time.
+for events, **notebooks** for notes, **collections** for bookmarks, **task lists**
+for tasks. A new account gets one of each, and you can make more at any time.
 
 ## Contacts
 
@@ -39,7 +39,7 @@ on its own.
 
 ### Richer profiles
 
-The web client can keep much more than contact details, if you want it to: how
+The web client and the Android app can keep much more than contact details, if you want it to: how
 you met, interests, music and food, pets, career history, family and friends,
 relationships, and a timeline of life events.
 
@@ -49,8 +49,7 @@ later.
 
 Two things to know about these extra sections:
 
-- The Android app and the CLI do not display them. They are not lost, they are
-  just not shown.
+- The CLI does not display them. They are not lost, they are just not shown.
 - **Editing such a contact with the CLI will delete them.** See
   [Editing with the CLI](#editing-with-the-cli) below.
 
@@ -122,10 +121,10 @@ question that this account holds that address, which is exactly the thing the
 vault exists to prevent. The title is whatever you type, defaulting to the
 address itself.
 
-Bookmarks are supported by the web client and the CLI. The Android app does not
-show them yet; because every client ignores object types it does not recognise,
-an Android app that predates bookmarks syncs the rest of the vault normally and
-leaves them alone.
+Bookmarks are supported by the web client, the Android app and the CLI. The
+Firefox extension saves the page you are on as a bookmark in one click. Because
+every client ignores object types it does not recognise, a client that predates
+bookmarks syncs the rest of the vault normally and leaves them alone.
 
 ## Importing your existing data
 

@@ -1,8 +1,8 @@
 # Sealbook
 
 Documentation for [Sealbook](https://github.com/silent-sphinx/sealbook), a fully
-end-to-end encrypted, self-hosted vault for contacts, calendars, notes and
-bookmarks. Your data is encrypted on your device, and the server only ever
+end-to-end encrypted, self-hosted vault for contacts, calendars, notes,
+bookmarks and tasks. Your data is encrypted on your device, and the server only ever
 stores ciphertext.
 
 > [!WARNING]
@@ -43,6 +43,9 @@ stores ciphertext.
 - [Protocol versions and upgrades](Protocol-Versions-and-Upgrades) covers what
   happens when a client and a server are different ages, and what changes when
   the protocol does.
+- [Client architecture](Client-Architecture) covers how the web client, the
+  Android app, the Firefox extension and the CLI share one implementation, how
+  the clients are tested against each other, and how to change what is stored.
 - [Object schemas](Object-Schemas) is the reference for every kind of thing a
   vault holds: content types, reserved ids and payload keys.
 
