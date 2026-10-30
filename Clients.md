@@ -19,6 +19,9 @@ decrypted. This page covers the four that exist and how to connect each one.
 | Recover an account | Yes | Yes | Yes | No |
 | Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
 
+[Feature matrix](Feature-Matrix) lists every feature on every client, with the reason
+when one is missing.
+
 The web client is the most complete. The CLI is useful for scripting and for
 checking what is really in the vault, but it is a thin tool rather than a
 comfortable one: it handles only a contact's name and email address, and it
