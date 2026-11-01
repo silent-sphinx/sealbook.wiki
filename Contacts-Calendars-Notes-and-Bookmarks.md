@@ -134,9 +134,7 @@ The web client and the Android app both import:
   Contacts, Outlook and Android export, and from CSV, which is what
   spreadsheets and Thunderbird export.
 - **Calendars** from `.ics`, which almost every calendar application exports.
-
-The web client also imports notes from Markdown, plain text, and its own JSON
-format.
+- **Notes** from Markdown, plain text, and its own JSON format.
 
 Import happens in your client. The file is read, encrypted, and uploaded. It is
 never sent anywhere in readable form.
