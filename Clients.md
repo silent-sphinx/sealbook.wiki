@@ -14,7 +14,7 @@ decrypted. This page covers the four that exist and how to connect each one.
 | Notes and notebooks | Yes | Yes | Yes | No |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page |
 | Tasks and task lists | Yes | No | No | No |
-| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes | No | No |
+| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes | Contacts, whole-account backup | No |
 | Pair a new device | Yes | Yes | Yes | Yes |
 | Recover an account | Yes | Yes | Yes | No |
 | Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
@@ -24,9 +24,9 @@ when one is missing.
 
 The web client is the most complete. The CLI is useful for scripting and for
 checking what is really in the vault, but it is a thin tool rather than a
-comfortable one: it handles only a contact's name and email address, and it
-cannot make repeating events. Editing a richer record with it removes the parts
-it cannot see, which [CLI reference](CLI#contacts) explains.
+comfortable one: it sets only a contact's name and email address, and it
+cannot make repeating events. Editing a richer record with it keeps the parts it
+has no flag for, as stored.
 
 All four write the same data, so a contact you add on your phone opens in the
 browser and in the CLI unchanged. They do this because they share one

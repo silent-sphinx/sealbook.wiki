@@ -179,16 +179,28 @@ sealbook contacts delete --id <uuid>
 
 `put` prints the new contact's id, which is what the other commands want.
 
-> [!WARNING]
-> `contacts update` rebuilds the contact from the flags you pass, so any field
-> the CLI has no flag for is removed. A contact with phone numbers, an address,
-> a birthday, a photo or a richer profile loses all of it:
->
-> ```bash
-> sealbook contacts update --id <uuid> --name "Ada Lovelace"
-> ```
->
-> Edit those contacts in the web client instead.
+`contacts update` sets the name, and the email if you pass one, and keeps the
+rest of the card as stored. The email replaces the card's first address and
+leaves any others:
+
+```bash
+sealbook contacts update --id <uuid> --name "Ada Lovelace"
+```
+
+Import and export use the same vCard and CSV code as the web client and the
+Android app. An import reports each entry it skipped and why. `--book` on an
+import is where rows go unless a CSV row names its own book; on an export it
+limits the file to that book:
+
+```bash
+sealbook contacts import --file contacts.vcf
+sealbook contacts import --file contacts.csv --book Work
+sealbook contacts export --format vcf --out contacts.vcf
+sealbook contacts export --format csv --book Work --out work.csv
+```
+
+An exported file is plaintext and is written readable only by you. Without
+`--file` or `--out`, they read stdin and write stdout.
 
 ## Calendars
 
@@ -285,6 +297,26 @@ sealbook bookmarks delete --id <uuid>
 `bookmarks update` replaces the address and title. The notes and tags a bookmark
 carries are the web client's, and an update made here leaves them as they were.
 
+## Backing up the whole account
+
+`export` writes everything this device can read to one JSON file, the same
+format the web client and the Android app export. `import` writes such a file
+back:
+
+```bash
+sealbook export --out sealbook-backup.json
+sealbook import --file sealbook-backup.json
+sealbook import --file sealbook-backup.json --overwrite
+```
+
+The file is plaintext: everything the vault protects is readable in it. It is
+written readable only by you, and belongs somewhere encrypted. If this device
+cannot read some objects, `export` says how many are missing from the file.
+
+Ids come from the file, so importing into the account it came from restores
+rather than duplicates. An object the vault already holds is left alone unless
+you pass `--overwrite`, and `import` says how many it left.
+
 ## Scripting
 
 A worked example. Add every row of a CSV as a contact:
@@ -303,8 +335,8 @@ Worth knowing before you build on this:
 - **Run commands one after another, not in parallel.** Each one writes the state
   file when it finishes, and two at once will tread on each other.
 - **Every command signs in separately**, so a loop of a thousand contacts is a
-  thousand sign-ins. For a bulk import of real size, the web client's import is
-  the better tool.
+  thousand sign-ins. For a bulk import, put them in a vCard or CSV file and use
+  `contacts import`, which signs in once.
 - **Output is plain text, not JSON.** `list` prints an id and then the record. If
   you are parsing it, parse the id and be prepared for the format to change.
 - Commands exit non-zero on failure, so `set -e` behaves as you would expect.
