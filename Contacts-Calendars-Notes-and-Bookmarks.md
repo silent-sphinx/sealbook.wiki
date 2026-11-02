@@ -126,6 +126,26 @@ Firefox extension saves the page you are on as a bookmark in one click. Because
 every client ignores object types it does not recognise, a client that predates
 bookmarks syncs the rest of the vault normally and leaves them alone.
 
+## Tasks and task lists
+
+A task has a title, notes, an optional due date (a day, or a day and a time),
+a priority, tags, and an optional repeat rule. A task can sit under another one
+as a subtask, as deep as you like.
+
+Tasks live in **task lists**, which nest the way bookmark collections do.
+Deleting a list moves its tasks and the lists inside it up one level, to the
+parent, or to the default list if there was no parent. Deleting a task keeps its
+subtasks and moves them up one level.
+
+Ticking off a **repeating task** does not mark it done. It stays open and moves
+to its next date, counted from the day it was first due, and any subtasks you
+had ticked are reopened, so a checklist starts fresh each time. A repeat that has
+run its course is marked done instead. Both clients offer an undo straight
+afterwards.
+
+Tasks are supported by the web client and the Android app. Both call the same
+code for what a tick, a move or a delete writes, so the two cannot disagree.
+
 ## Importing your existing data
 
 The web client and the Android app both import:
@@ -135,6 +155,8 @@ The web client and the Android app both import:
   spreadsheets and Thunderbird export.
 - **Calendars** from `.ics`, which almost every calendar application exports.
 - **Notes** from Markdown, plain text, and its own JSON format.
+- **Tasks** from a Sealbook task file, or a JSON list of tasks, into one list
+  you choose. Subtasks stay under their parents.
 
 The CLI imports the same files through the same code, with
 `sealbook contacts import`, `sealbook calendar import` and
@@ -154,6 +176,7 @@ From the web client you can export:
 - Contacts as vCard, CSV or JSON.
 - Calendars as `.ics`.
 - Notes as Markdown or JSON.
+- Tasks as a Sealbook task file, which the Android app exports too.
 
 For contacts and notes, **JSON is the complete one.** vCard, CSV, `.ics` and
 Markdown are readable by other software, which also means they can only carry

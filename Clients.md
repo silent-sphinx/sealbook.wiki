@@ -13,8 +13,8 @@ decrypted. This page covers the four that exist and how to connect each one.
 | Repeating events | Yes | Yes | No | No |
 | Notes and notebooks | Yes | Yes | Yes | No |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page |
-| Tasks and task lists | Yes | No | No | No |
-| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes | Contacts, whole-account backup | No |
+| Tasks and task lists | Yes | Yes | No | No |
+| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes, tasks | Contacts, whole-account backup | No |
 | Pair a new device | Yes | Yes | Yes | Yes |
 | Recover an account | Yes | Yes | Yes | No |
 | Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
@@ -34,7 +34,7 @@ implementation of the protocol and of how each kind of item is stored, rather
 than four that are kept in step by hand. [Client architecture](Client-Architecture)
 explains how, and what is still written separately in each.
 
-A client that does not support a kind of item, such as tasks on Android, leaves
+A client that does not support a kind of item, such as tasks in the CLI, leaves
 those items alone rather than hiding or rewriting them.
 
 ## Pointing a client at your server
@@ -101,8 +101,9 @@ be blocked.
 [sealbook-android](https://github.com/silent-sphinx/sealbook-android) is built
 with Jetpack Compose. It covers contacts and address books, richer contact
 profiles, calendars and events including repeating ones, notes and notebooks,
-and bookmarks. It imports and exports contact files, `.ics` calendars and notes,
-and can export the whole account as one JSON file. It does not do tasks yet.
+bookmarks, and tasks and task lists. It imports and exports contact files, `.ics`
+calendars, notes and task files, and can export and restore the whole account as
+one JSON file.
 
 Set the server address from the gear icon on the login screen.
 

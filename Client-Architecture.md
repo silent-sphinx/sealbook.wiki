@@ -100,10 +100,10 @@ crosses the boundary per page; the host keeps the rows.
 | Rotation planning, and how a bulk write is split into batches | Markdown rendering and the note-document tree |
 | Attachment chunking, hashing, sealing and orphan sweeps | Search over notes, bookmarks, tasks and events |
 | Writing and reading every payload type, including which keys a client owns | Attaching a time of day and zone to the days a repeat rule lands on |
-| Import and export files: vCard, CSV, `.ics`, notes, the account export | |
+| Import and export files: vCard, CSV, `.ics`, notes, tasks, the account export | |
 | Repeat rules: which days a rule lands on | |
 | List ordering, contact search, refusal sentences and fallback names | |
-| Task due-date validation | |
+| Tasks: due-date validation, ticking a repeating task, and what moving or deleting tasks and lists writes | |
 
 The right-hand column is the honest limit of the sharing. Those pieces are kept
 in step by tests rather than by being one piece of code, and the gaps are where

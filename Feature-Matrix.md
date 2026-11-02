@@ -19,7 +19,7 @@ rewriting them.
 | Repeating events | Yes | Yes | No | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one. Firefox has no calendars |
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
-| Tasks and task lists | Yes | No | No | No | Android: no tasks screen yet. It must call the same core roll-forward and subtask-reset rule the web does. The CLI has no reason to. Firefox has no tasks |
+| Tasks and task lists | Yes | Yes | No | No | Both call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI has no reason to. Firefox has no tasks |
 
 ## Account and devices
 
@@ -40,7 +40,7 @@ rewriting them.
 | Contacts (vCard, CSV) | Yes | Yes | Yes | No | Firefox has no contacts |
 | Calendars (`.ics`) | Yes | Yes | Yes | No | Firefox has no calendars |
 | Notes | Yes | Yes | Yes | No | Firefox has no notes |
-| Tasks | Yes | No | No | No | Follows tasks on Android. The CLI and Firefox have no tasks |
+| Tasks | Yes | Yes | No | No | One task file, read and written by core. The CLI and Firefox have no tasks |
 | Whole-account export | Yes | Yes | Yes | No | Firefox only pairs |
 | Restore a whole-account export | Yes | Yes | Yes | No | Each keeps an item already in the vault unless asked to replace it, and writes in the batches core sizes. Firefox only pairs |
 
@@ -49,6 +49,7 @@ rewriting them.
 The rules in the table are written once, in core, and every client that has the
 feature calls them: ordering of lists, contact search, the sentences shown for a
 refusal, fallback names for an unnamed item, which days a repeating event lands
-on, and the import and export formats. What differs between clients is the
+on, what ticking, moving or deleting a task writes, and the import and export
+formats. What differs between clients is the
 screen, not the rule. [Client architecture](Client-Architecture) lists the few
 things still written separately in each client, and why.
