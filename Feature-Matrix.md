@@ -30,8 +30,8 @@ rewriting them.
 | Approve a pairing | Yes | Yes | Yes | No | Web retypes the other device's code. Android shows the code and the user compares it and taps Approve. Both end in the same core check. Firefox only pairs itself |
 | Recover with the phrase | Yes | Yes | Yes | No | Firefox only pairs |
 | Rotate the vault key and revoke a device | Yes | Yes | Yes | No | Firefox only pairs |
-| Change the account name | Yes | No | No | No | Android's client has the call (`changeUsername`) but no screen uses it. Needs a settings row. CLI: not built. Firefox only pairs |
-| Delete the account | Yes | No | No | No | Android's client has the call (`deleteAccount`) but no screen uses it. Needs a settings row with a password prompt. CLI: not built. Firefox only pairs |
+| Change the account name | Yes | Yes | No | No | Both ask for the password and sign in with it first. CLI: not built. Firefox only pairs |
+| Delete the account | Yes | Yes | No | No | Both ask for the account name typed out and the password. CLI: not built. Firefox only pairs |
 
 ## Import and export
 
