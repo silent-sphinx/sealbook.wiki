@@ -97,17 +97,19 @@ crosses the boundary per page; the host keeps the rows.
 | Sign-in, registration, recovery, pairing, password and username changes | HTTP transport and TLS pinning |
 | Manifest and roster signing and verification | Storage: browser database, Android secure storage, CLI state file |
 | Change-feed walk and the restart rule | The user interface |
-| Rotation planning | Import parsers: vCard, `.ics` and CSV (web and Android each have their own) |
-| Attachment chunking, hashing, sealing and orphan sweeps | Markdown rendering and the note-document tree |
-| Writing and reading every payload type, including which keys a client owns | Display rules such as sort order and message wording |
-| Repeat rules: which days a rule lands on | Attaching a time of day and zone to those days |
-| Task due-date validation, and the account-export file | |
+| Rotation planning, and how a bulk write is split into batches | Markdown rendering and the note-document tree |
+| Attachment chunking, hashing, sealing and orphan sweeps | Search over notes, bookmarks, tasks and events |
+| Writing and reading every payload type, including which keys a client owns | Attaching a time of day and zone to the days a repeat rule lands on |
+| Import and export files: vCard, CSV, `.ics`, notes, the account export | |
+| Repeat rules: which days a rule lands on | |
+| List ordering, contact search, refusal sentences and fallback names | |
+| Task due-date validation | |
 
 The right-hand column is the honest limit of the sharing. Those pieces are kept
 in step by tests rather than by being one piece of code, and the gaps are where
-a mismatch is most likely to turn up. Import is the clearest case: the web and
-Android importers are separate programs that are checked against the same sample
-files.
+a mismatch is most likely to turn up. Markdown is the clearest case: the web and
+Android renderers are separate programs that are checked against the same sample
+documents in `fixtures/notes/markdown.json`.
 
 ## Reading payloads leniently, writing them strictly
 

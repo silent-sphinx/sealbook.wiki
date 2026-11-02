@@ -42,7 +42,7 @@ rewriting them.
 | Notes | Yes | Yes | Yes | No | Firefox has no notes |
 | Tasks | Yes | No | No | No | Follows tasks on Android. The CLI and Firefox have no tasks |
 | Whole-account export | Yes | Yes | Yes | No | Firefox only pairs |
-| Restore a whole-account export | Yes | No | Yes | No | Android: not built, it exports only. Firefox only pairs |
+| Restore a whole-account export | Yes | Yes | Yes | No | Each keeps an item already in the vault unless asked to replace it, and writes in the batches core sizes. Firefox only pairs |
 
 ## What is shared
 
