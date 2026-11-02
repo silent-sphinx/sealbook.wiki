@@ -7,8 +7,9 @@ server.
 It is good at creating things, listing them and reading them, which makes it
 useful for scripting and for checking what is really in your vault. It is a
 thinner tool than the web client, and there are two places where that matters:
-it cannot make repeating calendar events, and editing a contact or a note with
-it can throw away fields it does not know about. Both are covered below.
+it cannot make a repeating calendar event itself, only import one, and editing a
+contact or a note with it can throw away fields it does not know about. Both are
+covered below.
 
 ## Running it
 
@@ -215,9 +216,22 @@ sealbook calendar list
 `--start` and `--end` are timestamps. `--calendar` takes a calendar id and
 defaults to your first calendar.
 
-The CLI cannot create repeating events, and it does not set a time zone on an
-event. Use the web client or the Android app for those. Repeating events made
+`calendar add` cannot create a repeating event, and it does not set a time zone
+on one. Use the web client or the Android app for those. Repeating events made
 elsewhere are listed here as the single underlying event.
+
+`calendar import` reads an `.ics` file with the same code as the web client and
+the Android app, repeat rules and time zones included:
+
+```bash
+sealbook calendar import --file family.ics
+sealbook calendar import --file work.ics --calendar <uuid> --timezone Europe/London
+```
+
+A time the file gives without a zone, or with a zone name this machine does not
+know, is read in `--timezone`, which defaults to this machine's zone. The import
+reports each event it skipped and why, and how many repeating events came in as
+one-off events because their repeat rule is one Sealbook cannot store.
 
 ## Notes
 
@@ -251,6 +265,17 @@ one body to standard output exactly as stored, so it pipes cleanly:
 
 ```bash
 sealbook notes show --id <uuid> > note.md
+```
+
+`notes import` reads a Markdown file, a Markdown bundle exported by another
+client, or the JSON notes export, with the same code as the web client and the
+Android app. Every note goes into `--notebook`, or the default notebook, and
+keeps its creation time and whether it is pinned. A note too large for one vault
+object is reported as skipped:
+
+```bash
+sealbook notes import --file notes-export.md
+sealbook notes import --file notes.json --notebook <uuid>
 ```
 
 `notes update` replaces the title and body. Everything else the note carries,
@@ -335,8 +360,8 @@ Worth knowing before you build on this:
 - **Run commands one after another, not in parallel.** Each one writes the state
   file when it finishes, and two at once will tread on each other.
 - **Every command signs in separately**, so a loop of a thousand contacts is a
-  thousand sign-ins. For a bulk import, put them in a vCard or CSV file and use
-  `contacts import`, which signs in once.
+  thousand sign-ins. For a bulk import, put them in a file and use
+  `contacts import`, `calendar import` or `notes import`, which sign in once.
 - **Output is plain text, not JSON.** `list` prints an id and then the record. If
   you are parsing it, parse the id and be prepared for the format to change.
 - Commands exit non-zero on failure, so `set -e` behaves as you would expect.

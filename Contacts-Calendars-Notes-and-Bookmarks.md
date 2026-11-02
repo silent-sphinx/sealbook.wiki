@@ -136,8 +136,9 @@ The web client and the Android app both import:
 - **Calendars** from `.ics`, which almost every calendar application exports.
 - **Notes** from Markdown, plain text, and its own JSON format.
 
-The CLI imports contacts from the same vCard and CSV files, through the same
-code, with `sealbook contacts import`.
+The CLI imports the same files through the same code, with
+`sealbook contacts import`, `sealbook calendar import` and
+`sealbook notes import`.
 
 Import happens in your client. The file is read, encrypted, and uploaded. It is
 never sent anywhere in readable form.
