@@ -46,8 +46,10 @@ stores ciphertext.
 - [Client architecture](Client-Architecture) covers how the web client, the
   Android app, the Firefox extension and the CLI share one implementation, how
   the clients are tested against each other, and how to change what is stored.
-- [Object schemas](Object-Schemas) is the reference for every kind of thing a
-  vault holds: content types, reserved ids and payload keys.
+- [Protocol flows](Protocol-Flows) is every request in order, as sequence
+  diagrams: sign-in, pairing, recovery, writes, reads, rotation, attachments.
+- [Object schemas](Object-Schemas) is the map of the schema bundles: the
+  sealed envelope, content types, reserved ids, payload keys and export files.
 
 ## When something breaks
 

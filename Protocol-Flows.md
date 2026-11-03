@@ -1,0 +1,291 @@
+# Protocol flows
+
+Every request a client makes, in the order it makes them. Body shapes are in
+`crates/sealbook-protocol/schema/wire.json` (see [Object schemas](Object-Schemas));
+this page is the sequencing and what each side checks. In every diagram, "Core"
+is `sealbook-core` inside the client: it builds each request and judges each
+response, and the host only moves bytes.
+
+## Routes
+
+```mermaid
+flowchart LR
+    subgraph small["Small body, short timeout"]
+        h["GET /health/crypto"]
+        reg["POST /v1/opaque/register/{start,finish}"]
+        login["POST /v1/opaque/login/{challenge,start,finish}"]
+        rd["GET /v1/collections/{id}/changes<br/>GET …/keys<br/>GET …/manifest<br/>GET …/manifest/buckets<br/>GET …/roster"]
+        pair["POST /v1/pair/join<br/>GET /v1/pair/{id}<br/>POST /v1/pair/{id}/approve"]
+        rec["POST /v1/recover/{start,finish}"]
+        acct["POST /v1/account/challenge<br/>POST /v1/account/username<br/>POST /v1/account/password/start<br/>POST /v1/account/password<br/>DELETE /v1/account<br/>DELETE /v1/session"]
+    end
+    subgraph obj["Object body limit"]
+        put["PUT …/objects<br/>PUT …/objects/batch"]
+    end
+    subgraph rot["Operator body limit, concurrency capped"]
+        rotate["POST …/rotate"]
+    end
+    subgraph att["Chunk body limit"]
+        a["POST, GET …/attachments<br/>GET, DELETE …/attachments/{aid}<br/>POST …/{aid}/commit<br/>PUT, GET …/{aid}/chunks/{i}"]
+    end
+```
+
+**Before anything else**, a client reads `GET /health/crypto` and refuses a
+`protocol` it does not support. Nothing identifying has been sent at that point.
+
+## Keys and who holds them
+
+```mermaid
+flowchart TD
+    ck["Collection key (epoch N)"]
+    ck --> dw["Wrap per device<br/>kind device, X-Wing HPKE"]
+    ck --> pw["Phrase wrap<br/>kind phrase, X-Wing HPKE"]
+    ck --> rw["Recovery wrap<br/>sealed under Argon2id(password, kdf_salt)"]
+
+    roster["Roster seq S, epoch N<br/>devices + phrase verification keys"]
+    roster -->|"signed by a member of S-1<br/>(or the phrase key)"| sig["ML-DSA-65 + Ed25519"]
+    roster -->|MAC| ck
+
+    man["Manifest seq M<br/>root over 256 buckets"] -->|"signed by a device<br/>in the roster"| sig
+```
+
+A client pins the newest roster it has verified and only moves the pin by a
+signed step (`GET …/roster?from=pin`). Device lists, manifests and pairing
+codes are always checked against that pin, never against what the server says.
+
+## Register
+
+```mermaid
+sequenceDiagram
+    participant D as New device (Core)
+    participant S as Server
+    Note over D: Generate device keys, collection id,<br/>collection key, 24-word phrase
+    D->>S: register/start { username, OPAQUE request }
+    S-->>D: { OPAQUE response }
+    Note over D: Build OPAQUE upload. Wrap the key for<br/>device, phrase and recovery (password KEK).<br/>Sign genesis roster (self only) and the<br/>manifest of the empty collection.
+    D->>S: register/finish { upload, device, enrollment_signature,<br/>key_wraps, kdf_salt, phrase_recovery, roster, manifest, collection_id }
+    S-->>D: { account_id, collection_id }
+    Note over D: Check the echoed collection is the one<br/>the genesis roster was signed over
+```
+
+An account has a signed manifest from its first moment, so no client ever
+accepts an unsigned "your vault is empty". A duplicate `collection_id` is a 409.
+
+## Sign in
+
+Three rounds. Device possession is proved **before** the server releases any
+OPAQUE material, so nobody can harvest an OPRF evaluation to attack a password
+offline.
+
+```mermaid
+sequenceDiagram
+    participant D as Device (Core)
+    participant S as Server
+    D->>S: login/challenge { username, device_id }
+    S-->>D: { challenge_id, challenge_ct, challenge_enc }
+    Note over S: Unknown user or device gets a<br/>challenge sealed to a dummy key
+    Note over D: Open challenge with the device HPKE key
+    D->>S: login/start { challenge, device_signature, OPAQUE KE1 }
+    S-->>D: { login_id, OPAQUE KE2 }
+    D->>S: login/finish { login_id, KE3, device_signature }
+    S-->>D: { session_token, account_id, collection_id,<br/>key_epoch, key_wraps, kdf_salt, recovery_pending }
+    Note over D: Open own device wrap, then verify<br/>the roster from the pin
+    alt recovery_pending
+        Note over D: Must rotate before any write
+    end
+```
+
+## Pairing a device
+
+The password alone can never enroll a device: the new device needs a wrap of
+the collection key, which only an enrolled device or the phrase can make.
+
+```mermaid
+sequenceDiagram
+    participant J as Joining device
+    participant S as Server
+    participant A as Approving device
+    J->>S: pair/join { username, device keys, enrollment_signature }
+    S-->>J: { pair_id, pair_code, confirm, roster_seq, roster_transcript }
+    Note over J: Recompute confirm over its keys + roster.<br/>Pin that roster. Show pair_code and confirm.
+    loop every 2 s
+        J->>S: GET pair/{pair_id}
+        S-->>J: pending, ready, or 404 (expired)
+    end
+    Note over A: User types pair_code
+    A->>S: GET pair/{pair_code}
+    S-->>A: { device, confirm, roster_seq }
+    Note over A: Recompute confirm against the roster this<br/>device verified. Refuse on mismatch, roster moved,<br/>key rotated, or device already enrolled.
+    Note over A,J: User compares the two codes
+    A->>S: pair/{code}/approve { wrap, grant, roster + new device, confirmation }
+    S-->>J: ready
+    Note over J: Sign in, open the new wrap, verify the<br/>roster step from the pinned anchor
+```
+
+Each side computes the confirmation code itself. It commits to the joining
+device's keys **and** the roster, so matching codes rule out a server that
+swapped keys or presented a different device set.
+
+## Recovery
+
+Recovery replaces a lost password and enrolls the recovering device, then forces
+a rotation so the phrase just typed stops working.
+
+```mermaid
+sequenceDiagram
+    participant D as Recovering device
+    participant S as Server
+    Note over D: Derive phrase key and lookup_id from 24 words
+    D->>S: recover/start { username, lookup_id, OPAQUE registration request }
+    S-->>D: { recovery_id, phrase wrap, roster, collection_id,<br/>OPAQUE response, challenge }
+    Note over S: No match returns a decoy of the same shape
+    Note over D: Open phrase wrap, check the roster<br/>with the collection key it holds
+    D->>S: recover/finish { new device, enrollment_signature,<br/>OPAQUE upload, new recovery wrap + kdf_salt,<br/>roster + this device (phrase-signed),<br/>wrap for this device, phrase_proof }
+    S-->>D: { account_id, collection_id }
+    D->>S: Sign in
+    S-->>D: recovery_pending = true
+    D->>S: POST rotate (new key, new phrase)
+```
+
+## Account changes
+
+A bearer token alone cannot change the password, rename or delete the account.
+Each needs a device signature over a fresh server challenge.
+
+```mermaid
+sequenceDiagram
+    participant D as Device
+    participant S as Server
+    alt rename or delete
+        D->>S: account/challenge
+        S-->>D: { challenge_id, challenge }
+        D->>S: account/username or DELETE account { challenge, signature, … }
+    else change password
+        D->>S: account/password/start { OPAQUE registration request }
+        S-->>D: { password_change_id, OPAQUE response, challenge }
+        Note over D: Re-seal the recovery wrap under<br/>the new password KEK. No re-encryption.
+        D->>S: account/password { upload, kdf_salt, recovery wrap, challenge, signature }
+    end
+```
+
+The password start doubles as the challenge, so a password change is two round
+trips. A rename also carries a new OPAQUE upload.
+
+## Writing
+
+```mermaid
+sequenceDiagram
+    participant D as Device (Core)
+    participant S as Server
+    D->>S: GET manifest/buckets?buckets=031f… (two hex digits per object)
+    S-->>D: { manifest, 256 bucket digests, entries of served buckets }
+    Note over D: Served entries hash to their bucket digests.<br/>Digests + count give the signed root.<br/>Signer is in the verified roster.
+    Note over D: Seal each object. New entries, new root,<br/>manifest_seq + 1, revisions from latest + 1. Sign.
+    D->>S: PUT objects/batch { objects[], manifest }
+    alt seq and revisions are next, recomputed root matches
+        S-->>D: { first_revision, latest_revision }
+    else another device wrote first
+        S-->>D: 409, refetch and retry
+    end
+```
+
+```mermaid
+flowchart LR
+    e["Manifest entry<br/>id, revision, tombstone,<br/>SHA-256(nonce ‖ ciphertext)"] --> b["Bucket = id byte 0<br/>bucket digest over<br/>its entries sorted by id"]
+    b --> r["Root = SHA-256(label,<br/>object_count, 256 digests)"]
+    r --> m["ManifestBody<br/>signed ML-DSA-65 + Ed25519"]
+```
+
+`write_batches` in core splits a bulk write: a batch closes at 256 objects or
+before its padded bytes pass 8 MiB, and a larger single object goes alone. A
+single write uses `PUT …/objects`. Deletes are writes with `tombstone: true`.
+
+## Reading
+
+```mermaid
+stateDiagram-v2
+    [*] --> Page: GET changes?after=cursor
+    Page --> Page: has_more, same manifest_seq<br/>(keep rows, advance cursor)
+    Page --> Snapshot: resync<br/>(watermark aged out)
+    Snapshot --> Snapshot: has_more, snapshot=true
+    Page --> Restart: manifest_seq changed mid-walk
+    Snapshot --> Restart: manifest_seq changed mid-walk
+    Restart --> Page: drop rows, at most 3 times
+    Restart --> Busy: 4th time
+    Page --> Verify: no more pages
+    Snapshot --> Verify: no more pages
+    Verify --> [*]: digest matches signed manifest
+    Verify --> Tamper: mismatch
+```
+
+Each row then opens to an object, a delete (row flag or sealed tombstone), or an
+unreadable row with a reason: `Stored`, `Key` (a newer `key_epoch`, so fetch
+`GET …/keys`), `Envelope`, or `Payload`. Unreadable rows are reported, never
+silently dropped. A walk from nothing, or one that resynced, replaces the local
+cache rather than merging.
+
+## Rotation
+
+The only write that touches every row, and the only way to revoke access.
+Triggered by revoking a device, changing the phrase, or finishing a recovery.
+
+```mermaid
+sequenceDiagram
+    participant D as Rotating device (Core)
+    participant S as Server
+    D->>S: Full verified read (walk + manifest)
+    D->>S: GET roster
+    Note over D: Plan: rows to re-seal and their revisions,<br/>tombstones kept, tombstones under the floor<br/>retired, devices that keep access.<br/>Refuse if any row cannot be re-sealed.
+    Note over D: New key, epoch + 1, new phrase.<br/>Wrap for remaining devices, recovery, phrase.<br/>Roster at new epoch, new manifest.
+    D->>S: rotate { key_epoch, key_wraps, objects, manifest, roster,<br/>phrase_recovery, kdf_salt, rotation_signature,<br/>revoke_device_id?, drop_tombstones }
+    S-->>D: { key_epoch, latest_revision }
+```
+
+A rotation refuses on a row it cannot re-seal, where an ordinary read counts it
+and carries on: re-sealing a vault without it would delete it.
+
+## Attachments
+
+Photo bytes never join the sealed-object set. Each attachment has its own key
+(`adk`), stored in the owning note's or card's plaintext, so rotation never
+touches a chunk and the change feed never pulls one.
+
+```mermaid
+sequenceDiagram
+    participant D as Device (Core)
+    participant S as Server
+    Note over D: Plan chunks of 4 MiB (max 200 MiB).<br/>Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
+    D->>S: POST attachments { attachment_id, chunk_count, chunk_size, total_plaintext_size }
+    Note over S: Reserve quota or refuse now.<br/>Re-declaring a pending id resumes.
+    loop each chunk
+        D->>S: PUT …/chunks/{i}, nonce in x-sealbook-nonce
+    end
+    D->>S: POST …/commit
+    D->>S: Write the note or card holding adk + contentHash
+    Note over D: Later, on read
+    D->>S: GET …/chunks/{i}
+    Note over D: Roll per-chunk SHA-256 with the count.<br/>Must equal contentHash or the download is refused.
+```
+
+The server cannot know which attachments are still referenced. A client sweeps
+orphans itself: `GET …/attachments` lists ids and ages, and an id no decrypted
+object references, older than 48 hours, is deleted.
+
+## Application flow: a task action
+
+The same shape covers every task action core plans (tick, delete, move, relist).
+
+```mermaid
+flowchart TD
+    act["User ticks a task"] --> plan["Core task_complete(task, tasks, local clock)"]
+    plan --> rep{"Repeating, with a<br/>later occurrence?"}
+    rep -->|yes| roll["Stay open, move dueDate to next,<br/>prepend to completions (max 50),<br/>reopen done subtasks"]
+    rep -->|no| done["done, completedAt"]
+    roll --> p["Plan { writes, deletes, refusal }"]
+    done --> p
+    p -->|refusal| show["Show core's sentence, write nothing"]
+    p -->|writes| w["Host writes each draft in order<br/>(Writing, above)"]
+```
+
+Core has no clock or zone database. The host passes local wall-clock values and
+converts a rolled timed due date back to UTC.

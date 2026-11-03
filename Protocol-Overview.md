@@ -1,8 +1,8 @@
 # Protocol overview
 
 How the pieces of the Sealbook protocol fit together, in diagrams. This is the
-map to read before the detailed pages: [Object schemas](Object-Schemas) for the
-wire formats, [Devices and pairing](Devices-and-Pairing) and
+map to read before the detailed pages: [Protocol flows](Protocol-Flows) for every
+request in order, [Object schemas](Object-Schemas) for the stored formats, [Devices and pairing](Devices-and-Pairing) and
 [Recovery and passwords](Recovery-and-Passwords) for the account flows, and
 [Protocol versions and upgrades](Protocol-Versions-and-Upgrades) for what moves
 when a version does.
@@ -192,15 +192,15 @@ objects, so the server never does it. See
 
 ## Attachments take a separate path
 
-Note photos are large and binary, so they sit outside the sealed-object set
-entirely. Each attachment has its own key, stored inside the owning note's
-plaintext, and is sliced into independently sealed chunks. Attachments are never
+Photos on notes and contacts are large and binary, so they sit outside the
+sealed-object set entirely. Each attachment has its own key, stored inside the
+owning note's or card's plaintext, and is sliced into independently sealed chunks. Attachments are never
 committed to a manifest, never re-encrypted on rotation, and never pulled by the
 eager change feed.
 
 ```mermaid
 flowchart LR
-    note["Note payload<br/>holds attachment key + hash"]
+    note["Note or card payload<br/>holds attachment key + hash"]
     create["POST /attachments<br/>(reserve quota)"]
     upload["PUT chunk[i]<br/>4 MiB, sealed, AAD binds id+index+count"]
     commit["POST /commit"]
@@ -216,4 +216,4 @@ flowchart LR
 
 Because the server is content-blind it cannot know which attachments a note
 still references, so orphan cleanup is driven entirely by the client
-cross-referencing attachment ids against its decrypted notes.
+cross-referencing attachment ids against its decrypted objects.

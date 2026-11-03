@@ -22,7 +22,7 @@ know which of the four it is looking at, so each says so in its own place.
 ## Version mismatches, and what you will see
 
 **A client against a server speaking another wire protocol.** The client checks
-`GET /health/crypto` before it sends anything — before a username, a device key
+`GET /health/crypto` before it sends anything: before a username, a device key
 or an OPAQUE exchange. You get a message naming both versions and asking you to
 update whichever is older. Nothing has left the device at that point.
 
@@ -51,8 +51,8 @@ the save merges your changes onto the payload as it was stored, so a field
 written by a newer client survives an edit made on an older one.
 
 This reaches inside lists. A key a newer client added to one email address, one
-phone number, one work entry, one date, one social account or one repeat rule is
-carried through a save too, and so is a feature flag in the account settings
+phone number, one work entry, one date, one social account, one photo entry or
+one repeat rule (its `nthWeekday` included) is carried through a save too, and so is a feature flag in the account settings
 that this build has no switch for.
 
 This matters more than it sounds. Without it, opening a note on an older client
@@ -64,9 +64,6 @@ A save also keeps the schema version honest. If the stored payload declares a
 later minor version than the one the editing client writes, the stored version
 is kept rather than being stamped back down, because the payload still carries
 the keys that version added.
-
-The known holes are narrow: unknown keys inside the `nthWeekday` part of a repeat
-rule are dropped on a save.
 
 What is *not* preserved is a field the editing client owns and you have just
 cleared. Clearing a nickname removes it, rather than the old value merging back
@@ -90,7 +87,8 @@ Each version has one bump procedure.
 **Wire protocol.** Add the old string to `SUPPORTED_PROTOCOL_VERSIONS` for as
 long as older clients should keep working, and mount the new routes under their
 own `/vN` prefix beside the existing ones. Both live in
-`crates/sealbook-protocol/src/version.rs`.
+`crates/sealbook-protocol/src/version.rs`. `schema/wire.json` describes one
+protocol, so regenerate it, and the web's `wire.gen.ts`, with the bump.
 
 **Sealed envelope.** Add a reader for the new leading byte in `open_envelope`
 and keep the old one. Objects carry the version they were written under until
@@ -102,8 +100,8 @@ the major only for a change that would make an older reader misread something it
 already understands, which means a field changing meaning or type, not a field
 being added. Add new keys to the owning type's key list in `sealbook-core` in the
 same commit, or a save will treat them as someone else's and both write and
-preserve them. Add a fixture case for the new key as well, so every client is
-checked against it.
+preserve them. Regenerate `schema/payloads.json` and add a fixture case for the
+new key, so every client is checked against it.
 
 **Database schema.** Raise `SCHEMA_VERSION` and add a step to `migrate` in
 `crates/sealbook-server/src/db.rs`. The version is stored in SQLite's

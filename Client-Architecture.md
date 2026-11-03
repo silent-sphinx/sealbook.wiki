@@ -136,6 +136,28 @@ stored as its title.
 An absent optional value is omitted from the stored payload, never written as
 `null`, so an older reader sees the shape it expects.
 
+## The schema bundles
+
+Three JSON Schema files in `crates/sealbook-protocol/schema/` describe what
+crosses each boundary, for a client that cannot link the Rust:
+`wire.json` (request and response bodies), `payloads.json` (sealed plaintext)
+and `files.json` (export files). They are generated, never hand-edited, and each
+generator has a test that fails when the checked-in copy is stale.
+
+```mermaid
+flowchart LR
+    src["Rust types and<br/>owned-key lists"] -->|"REGENERATE_SCHEMA=1"| bundles["wire.json<br/>payloads.json<br/>files.json"]
+    bundles -->|"validate every"| fx["Fixture bodies,<br/>written payloads,<br/>export files"]
+    bundles -->|"npm run wire"| gen["sealbook-web<br/>wire.gen.ts"]
+    gen -->|"CI: git diff --exit-code"| ci["Web build"]
+    pin["sealbook.pin"] -.-> gen
+```
+
+The web's wire types are aliases of `wire.gen.ts`, generated from the pinned
+`wire.json`, so a wire change the web has not taken fails its CI. The bundles
+describe what writers produce; readers stay lenient (see
+[Object schemas](Object-Schemas#rules-every-payload-follows)).
+
 ## Proving the clients agree: the conformance corpus
 
 Shared code covers the clients that call it. The corpus covers the rest, and it
@@ -235,7 +257,7 @@ follow.
 flowchart TD
     a["Add the key to the type's owned-key list in core,<br/>and to its record and draft types"]
     b["Add a case to the type's fixture:<br/>a write, a read, and a stored payload<br/>that already has the key"]
-    c["Run the Rust tests, regenerate the<br/>bindings (wasm, uniffi)"]
+    c["Regenerate payloads.json, run the Rust tests,<br/>regenerate the bindings (wasm, uniffi)"]
     d["Web, Android and CLI compile against the new type"]
     e["Each client's runner passes the same fixture"]
     f["UI work, per client"]

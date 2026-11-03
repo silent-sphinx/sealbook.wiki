@@ -1,183 +1,289 @@
 # Object schemas
 
-Every kind of thing a vault can hold, the label it travels under, and the keys
-its payload carries. This is the reference a new client implementation needs;
-for what the features do, see
-[Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks).
+What a vault object holds, and the files a client writes for a person to keep.
+This page is the map; the definitions are three JSON Schema bundles in the
+server repository, generated from the Rust and checked in:
 
-The authoritative copy of the constants on this page is
-`crates/sealbook-protocol/src/lib.rs` in the server repository. The payload
-keys, and the rules for writing and reading each payload, live in
-`crates/sealbook-core`, which every client calls rather than reimplements; see
-[Client architecture](Client-Architecture). Some clients still mirror the
-constants by hand for their own convenience, and a test pins each mirror to the
-Rust value.
+| Bundle | `$id` | Describes | Generated from |
+| --- | --- | --- | --- |
+| `crates/sealbook-protocol/schema/wire.json` | `urn:sealbook:schema:wire` | Every request and response body of `sealbook-v1` | The wire structs, through `schemars` |
+| `crates/sealbook-protocol/schema/payloads.json` | `urn:sealbook:schema:payloads` | The plaintext of each content type | The owned-key lists in `sealbook-core` |
+| `crates/sealbook-protocol/schema/files.json` | `urn:sealbook:schema:files` | The account, notes and tasks export files | `sealbook-core` |
 
-## How an object is typed
+Where this page and a bundle disagree, the bundle is right. For the requests
+themselves see [Protocol flows](Protocol-Flows).
+
+```mermaid
+flowchart LR
+    subgraph rust["sealbook (Rust)"]
+        wt["Wire structs<br/>sealbook-protocol"]
+        keys["*_KEYS lists + writers<br/>sealbook-core"]
+        files["Export writers<br/>sealbook-core"]
+    end
+    wt -->|schemars| wire["wire.json"]
+    keys -->|schema.rs| pay["payloads.json"]
+    files --> fj["files.json"]
+
+    wire -->|"npm run wire"| ts["sealbook-web<br/>src/lib/wire.gen.ts"]
+    wire -.->|validates| fx1["Wire fixtures"]
+    pay -.->|validates| fx2["Every written<br/>fixture payload"]
+
+    classDef g fill:#0d47a115,stroke:#1565c0;
+    class wire,pay,fj g
+```
+
+Each bundle has a test that fails when the checked-in copy is stale
+(`REGENERATE_SCHEMA=1 cargo test -p sealbook-protocol -p sealbook-core --
+--ignored schema` rewrites them), and web CI fails when `wire.gen.ts` differs from what
+the pinned `wire.json` generates.
+
+## The sealed envelope
 
 The server stores every object under one content type,
-`application/vnd.sealbook.sealed`, and refuses any other. It therefore cannot
-tell a contact from a note, or learn what kind of thing was deleted.
+`application/vnd.sealbook.sealed`, and refuses any other. The real type travels
+inside the encryption:
 
-The real type travels inside the encryption, in the sealed envelope:
-
+```mermaid
+flowchart LR
+    subgraph plain["Plaintext, before padding"]
+        direction LR
+        v["version<br/>u8 = 1"] --- f["flags<br/>u8"] --- tl["type_len<br/>u16 BE"] --- ct["content type<br/>UTF-8"] --- p["payload<br/>JSON"]
+    end
+    plain --> pad["u32 BE length prefix,<br/>pad to 256 B ... 32 KiB buckets,<br/>then powers of two up to 8 MiB"]
+    pad --> aead["XChaCha20-Poly1305<br/>AAD binds object id + collection"]
 ```
-[version u8][flags u8][type_len u16 big endian][content type][payload]
+
+A reader dispatches on the inner content type. **A type it does not know is
+skipped, left stored and sealed**, never rendered as a default type: an object
+shown as the wrong kind is one a user can edit or delete. An envelope version
+above 1 is refused per object.
+
+## Content types and containers
+
+```mermaid
+flowchart TD
+    settings["AccountSettings<br/>id …0004"]
+
+    ab["AddressBook<br/>default …0001"] --> card["Card"]
+    nb["Notebook<br/>default …0002"] --> note["Note"]
+    cal["Calendar<br/>default …0003"] --> ev["CalendarEvent"]
+    bc["BookmarkCollection<br/>default …0005"] --> bm["Bookmark"]
+    tl["TaskList<br/>default …0006"] --> task["Task"]
+
+    note -->|parentId| note
+    bc -->|parentId| bc
+    tl -->|parentId| tl
+    task -->|parentId| task
+
+    note -.->|attachments| att["Attachment refs"]
+    card -.->|"sealbook:attachments"| att
+    ev -.->|recurrence| rr["Recurrence"]
+    task -.->|recurrence| rr
+    card -.->|"sealbook:profile"| prof["SealbookProfile"]
 ```
 
-A client dispatches on that inner content type. A payload also names itself with
-an `@type` key, which is what lets a reader recognise an object whose envelope
-predates a content type it knows.
-
-**A client that meets a type it does not know must skip the object**, leaving it
-stored and sealed. It must not fall through to a default type: an object
-rendered as the wrong kind of thing is an object a user can edit or delete,
-which destroys data a newer client wrote.
-
-## Content types
-
-| Kind | Content type | `@type` |
+| `@type` | Content type | Container key |
 | --- | --- | --- |
-| Contact | `application/jscontact+json` | `Card` |
-| Address book | `application/sealbook.addressbook+json` | `AddressBook` |
-| Calendar event | `application/sealbook.calendar-event+json` | `CalendarEvent` |
-| Calendar | `application/sealbook.calendar+json` | `Calendar` |
-| Note | `application/sealbook.note+json` | `Note` |
-| Notebook | `application/sealbook.notebook+json` | `Notebook` |
-| Bookmark | `application/sealbook.bookmark+json` | `Bookmark` |
-| Bookmark collection | `application/sealbook.bookmark-collection+json` | `BookmarkCollection` |
-| Task | `application/sealbook.task+json` | `Task` |
-| Task list | `application/sealbook.task-list+json` | `TaskList` |
-| Account settings | `application/sealbook.settings+json` | `AccountSettings` |
+| `Card` | `application/jscontact+json` | `sealbook:addressBookId` |
+| `AddressBook` | `application/sealbook.addressbook+json` | |
+| `CalendarEvent` | `application/sealbook.calendar-event+json` | `calendarId` |
+| `Calendar` | `application/sealbook.calendar+json` | |
+| `Note` | `application/sealbook.note+json` | `notebookId` |
+| `Notebook` | `application/sealbook.notebook+json` | |
+| `Bookmark` | `application/sealbook.bookmark+json` | `collectionId` |
+| `BookmarkCollection` | `application/sealbook.bookmark-collection+json` | |
+| `Task` | `application/sealbook.task+json` | `taskListId` |
+| `TaskList` | `application/sealbook.task-list+json` | |
+| `AccountSettings` | `application/sealbook.settings+json` | |
 
-## Reserved object ids
+**Reserved ids.** A default container sits at a fixed id
+(`00000000-0000-0000-0000-00000000000N`) so two devices creating it create one
+object. A new kind takes the next free number and never reuses one: account
+settings once sat on id 3, and two writers took turns overwriting it.
 
-A container every client has to agree on sits at a fixed id, so two devices
-creating it independently create one object rather than two.
+**Container keys** are always written. A reader resolves a missing or blank one
+to the default container, and carries a value that is not a UUID as stored.
 
-| Id | Object |
-| --- | --- |
-| `…-000000000001` | Default address book |
-| `…-000000000002` | Default notebook |
-| `…-000000000003` | Default calendar |
-| `…-000000000004` | Account settings |
-| `…-000000000005` | Default bookmark collection |
-| `…-000000000006` | Default task list |
+**Parent pointers** are never validated at write time; two offline edits can
+make a cycle. Every reader resolves `parentId` defensively: missing, self, or on
+a cycle reads as top level.
 
-Written in full, id 6 is `00000000-0000-0000-0000-000000000006`.
+## Rules every payload follows
 
-**A new feature takes the next free number.** Never reuse one, even for an
-object only a single client writes. The account settings object sat on id 3
-before the default calendar existed, and the two writers then took turns
-overwriting one object.
+These are the bundle's `x-sealbook-rules`, and what `write_payload` enforces.
 
-## Payload keys
+```mermaid
+flowchart TD
+    draft["Draft from the host"] --> filt["Keep only the type's owned keys"]
+    stored["Stored payload"] --> check{"Stored major<br/>readable?"}
+    check -->|no| refuse["Refuse the write<br/>(PayloadSchema)"]
+    check -->|yes| keep["Carry every key<br/>this type does not own"]
+    filt --> merge["Merge"]
+    keep --> merge
+    merge --> ver{"Stored minor<br/>later than ours?"}
+    ver -->|yes| sv["Keep stored version"]
+    ver -->|no| ov["Write 1.0"]
+    sv --> out["Absent optionals omitted,<br/>never null"]
+    ov --> out
+```
 
-Every payload carries `@type` and `version`. `version` is the payload schema
-version, described in
-[Protocol versions and upgrades](Protocol-Versions-and-Upgrades).
+- Every payload carries `@type` and `version` (`major.minor`, currently `1.0`).
+- Readers are lenient: a field of the wrong type reads as absent, and a payload
+  that is not an object still lists under a fallback title. A fallback shown is
+  never written back.
+- Unknown keys survive an edit at every level: inside a card's maps, a photo
+  entry, a repeat rule and its `nthWeekday`, a profile section, and the settings
+  `features` object.
+- JSContact map keys (`e1`, `e2`, …) are read in natural order, so `e2`
+  precedes `e10`.
+- `format` is annotation only: core writes the timestamps and ids it is given.
 
-Keys not listed here may appear: a client preserves any key it does not own, so
-a field written by a newer build survives an edit made by an older one. This
-holds inside lists too: an unknown key on a contact's email, phone, work entry,
-date or social account, or on a repeat rule, is carried through a save.
+## Payloads
 
-An absent optional value is omitted, never written as `null`.
+Required keys are marked `*`; all are always written by core. Timestamps are
+RFC 3339 and client-generated, since the server keeps none.
 
 ### Note
 
-| Key | Notes |
+| Key | |
 | --- | --- |
-| `title`, `body` | Body is Markdown |
-| `notebookId` | Absent means the default notebook |
-| `parentId` | The note this one sits under; absent at the top level |
-| `pinned` | Boolean |
-| `attachments` | References to photos: id, filename and the key that opens them. The bytes are stored outside the sealed-object set |
-| `createdAt`, `updatedAt` | RFC 3339; client-generated, as the server keeps no user timestamps |
+| `title`\*, `body`\* | Body is Markdown, whitespace as typed |
+| `notebookId`\* | |
+| `parentId` | The note this one sits under |
+| `pinned` | Owned only by a write that manages pinning; any other write carries it |
+| `attachments` | Array of [Attachment](#attachment) |
+| `createdAt`\*, `updatedAt`\* | |
 
-### Notebook, address book, calendar
+### Card (JSContact)
 
-| Key | Notes |
+| Key | |
 | --- | --- |
-| `name` | Falls back to "Untitled" |
-| `color` | Calendars only |
-| `archived`, `favorite` | Calendars only |
+| `name`\*, `created`\*, `updated`\* | |
+| `emails`, `phones`, `addresses`, `organizations`, `titles`, `anniversaries`, `onlineServices`, `nickNames`, `notes`, `media`, `speakToAs` | JSContact maps keyed `e1`, `e2`, … |
+| `sealbook:addressBookId`\* | |
+| `sealbook:archived` | Written only when true |
+| `sealbook:attachments` | Array of [Attachment](#attachment) |
+| `sealbook:profile` | [SealbookProfile](#sealbookprofile) |
 
-### Bookmark
+Read from older cards and cleared on the next write, never written:
+`fullName`, `displayName`, `nicknames`, `pronouns`, `photo`, `photos`,
+`avatar`, `createdAt`, `updatedAt`.
 
-| Key | Notes |
+### SealbookProfile
+
+`@type: SealbookProfile`, its own `version`, then sections, each at most 64
+entries: `career`, `colleagues`, `family`, `friends`, `relationships`, `pets`,
+`food` (`polarity`: `like` or `dislike`), `timeline`, `custom`, `interests`,
+`music`, and the string `howWeMet`. People entries may link a card through
+`contactId`. A section a later build adds rides through under its own key.
+
+### CalendarEvent
+
+| Key | |
 | --- | --- |
-| `url` | Normalised to carry a scheme; never fetched by any client |
-| `title` | Falls back to the address |
-| `notes` | The user's own note, not the page's text; omitted when empty |
-| `tags` | Array of strings; omitted when empty |
-| `collectionId` | Absent means the default collection |
-| `createdAt`, `updatedAt` | As a note's |
-
-### Bookmark collection
-
-| Key | Notes |
-| --- | --- |
-| `name` | Falls back to "Untitled" |
-| `parentId` | The collection this one sits inside; absent at the top level |
-
-Collections nest, so a client must resolve `parentId` defensively. A pointer
-that is missing, names the collection itself, or sits on a cycle is read as
-absent. Two devices editing offline can each make the other's collection the
-parent, and nothing validates the pointers at write time.
+| `title`\*, `start`\* | `start` is `YYYY-MM-DD` for all day, or a date and time with `T` |
+| `end`, `timezone` | `timezone` is an IANA name |
+| `calendarId` | Absent is no calendar |
+| `location`, `notes`, `participants` | |
+| `recurrence` | [Recurrence](#recurrence) |
 
 ### Task
 
-| Key | Notes |
+| Key | |
 | --- | --- |
-| `title`, `notes` | A task with no stored title is listed as "Untitled task"; the fallback is never written back |
-| `done`, `completedAt` | Omitted on an open task; `completedAt` only on a done one |
-| `dueDate` | `YYYY-MM-DD` for a task due on a day, which must be a real day, or a date and time. A value naming no real moment is dropped |
-| `priority` | Integer, 0 for none to 3 for high, so a value from a newer build still sorts |
-| `tags` | Array of strings; omitted when empty |
-| `taskListId` | Absent means the default task list |
-| `parentId` | The task this one sits under; absent at the top level |
-| `recurrence`, `recurrenceAnchor` | The same rule object a calendar event uses. The anchor is fixed when the task is created and is not moved when the task rolls forward |
+| `title`\*, `taskListId`\*, `createdAt`\*, `updatedAt`\* | |
+| `notes`, `tags` | `tags` at most 32 |
+| `done`, `completedAt` | `done` written only when true |
+| `dueDate` | `YYYY-MM-DD`, or with `T` and a time for a moment; must name a real day |
+| `priority` | 1 low, 2 medium, 3 high; absent is none. A larger value is kept and sorts above |
+| `parentId` | The task this one sits under |
+| `recurrence`, `recurrenceAnchor` | The anchor is fixed at creation and does not move as the task rolls |
 | `completions` | Completion times of a repeating task, newest first, at most 50 |
-| `createdAt`, `updatedAt` | As a note's |
 
-A repeating task is one object that rolls forward in place. A repeat rule with a
-frequency this build does not know is kept exactly as stored and written back on
-the next save.
+### Bookmark
 
-### Task list
+`url`\*, `title`\*, `collectionId`\*, `createdAt`\*, `updatedAt`\*, `notes`,
+`tags` (at most 32). `url` is never fetched by any client.
 
-| Key | Notes |
+### Containers
+
+| Type | Keys |
 | --- | --- |
-| `name` | Falls back to "Untitled" |
-| `parentId` | The list this one sits inside; absent at the top level. Resolve it defensively, as for bookmark collections |
-| `color` | Optional |
+| `AddressBook`, `Notebook` | `name`\* |
+| `Calendar` | `name`\*, `color`\* (CSS), `favorite`\*, `archived` (only when true) |
+| `BookmarkCollection`, `TaskList` | `name`\*, `color` (accent key or CSS), `parentId` |
 
-### Account settings
+### AccountSettings
 
-| Key | Notes |
+| Key | |
 | --- | --- |
-| `features` | One boolean per feature; a missing flag means enabled |
-| `contactMode` | `basic` or `detailed` |
-| `accent` | Accent colour key |
+| `features`\* | One boolean per feature; at least one on. A flag from a later build rides through |
+| `contactMode`\* | `basic` or `detailed` |
+| `accent`\* | `blue`, `cyan`, `green`, `amber`, `rose`, `purple` |
 
-`features` is a single key, so the usual preservation rule does not reach inside
-it. A client must carry through flags for features it does not know, or it will
-turn a newer client's disabled feature back on the next time it saves.
+### Recurrence
+
+| Key | |
+| --- | --- |
+| `frequency`\* | `daily`, `weekly`, `monthly`, `yearly` |
+| `interval` | 2 or more; absent is every period |
+| `weekdays` | 0 to 6 |
+| `dayOfMonth` | 1 to 31 |
+| `nthWeekday` | Object |
+| `count`, `until` | |
+
+A writer stores only the parts a reader keeps, so an out-of-range weekday or day
+is dropped on write. **A rule with a frequency this build cannot read is written
+back exactly as stored.**
+
+### Attachment
+
+`id`, `filename`, `mimeType`, `byteSize`, `chunkSize`, `chunkCount`, `adk`
+(attachment data key, base64url) and `contentHash` (base64url) are required;
+`width`, `height`, `displayWidth` and `thumbnail` (a data URI) are optional. The
+bytes live outside the sealed-object set; see
+[Protocol flows](Protocol-Flows#attachments).
+
+## Export files
+
+```mermaid
+flowchart TD
+    ae["AccountExport<br/>@type SealbookAccountExport, version 1.0"]
+    ae --> acc["account: server, username,<br/>accountId, collectionId, deviceId"]
+    ae --> objs["objects[] sorted by contentType, id"]
+    ae --> un["unreadable (only when > 0)"]
+    objs --> eo{"plaintext parses<br/>as non-null JSON?"}
+    eo -->|yes| pl["{ id, contentType, payload }"]
+    eo -->|no| tx["{ id, contentType, text }"]
+
+    ne["NotesExport<br/>version 1.0"] --> nn["notebooks[] { id, name }"]
+    ne --> nt["notes[] { title, body, notebook,<br/>notebookId, pinned, createdAt, updatedAt }"]
+
+    te["TasksExport<br/>@type sealbook-task-export, version 1"] --> tls["lists[] { id, name, color, parentId }"]
+    te --> tks["tasks[] stored Task keys +<br/>id, listName, parentId in this file"]
+```
+
+- **Account export** is the restore format. Keys are sorted, so an unchanged
+  vault exports to the same bytes from any client. A reader refuses another
+  major and accepts a later minor. An object whose id is not a UUID is left out
+  and counted in `unreadable`, which an import reports as an incomplete restore.
+- **Notes and tasks exports** are for people. An import also accepts a bare
+  array of notes or tasks, does not read `version`, and reads each entry as a
+  stored payload. A task without a title is skipped; a subtask whose parent is
+  missing or on a cycle lands at the top level.
 
 ## Adding a kind of thing
 
-1. Add the content type and, if it has a default container, the next reserved
-   id, to `crates/sealbook-protocol/src/lib.rs`, with a test pinning the id.
-2. In `sealbook-core`, give the payload an owned-key list, a record type and a
-   draft type, and write it through `write_payload` so unknown keys survive and
-   a stored later minor version is kept.
-3. Add a case table under `crates/sealbook-protocol/fixtures/payloads/` and an
-   entry for it in `corpus.json`. Every client's runner picks it up.
-4. Add a dispatch arm in each client. A missing arm means the objects are stored
-   but invisible.
-5. Nothing is needed on the server: no table, no column, no route, no schema
-   version bump.
+```mermaid
+flowchart TD
+    a["sealbook-protocol: content type,<br/>next reserved id if it has a default container"]
+    b["sealbook-core: *_KEYS, record and draft types,<br/>writer through write_payload"]
+    c["schema.rs entry, then regenerate<br/>payloads.json with REGENERATE_SCHEMA=1"]
+    d["Case table in fixtures/payloads/<br/>and an entry in corpus.json"]
+    e["Rebuild wasm and uniffi bindings"]
+    f["A dispatch arm in each client"]
+    a --> b --> c --> d --> e --> f
+```
 
-[Client architecture](Client-Architecture#adding-a-field-or-a-kind-of-thing)
-shows the same sequence as a diagram.
+The server needs nothing: no table, route or database version. A client missing
+the dispatch arm stores the objects but never shows them.
