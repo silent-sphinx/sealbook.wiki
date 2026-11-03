@@ -160,7 +160,9 @@ See [CLI reference](CLI) for the commands.
 ## Using more than one client
 
 Nothing special is needed. Pair each one, and they all read and write the same
-vault. Changes show up on the other devices the next time they sync.
+vault. Changes show up on the other devices the next time they sync. The web
+client and the Android app also keep working offline; if two devices change the
+same item, both changes are kept. See [Offline editing](Offline-Editing).
 
 An account can have 16 devices enrolled at once. The web client in a given
 browser counts as one, and so does each CLI state file. Clearing your browser

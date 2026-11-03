@@ -20,6 +20,7 @@ rewriting them.
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
 | Tasks and task lists | Yes | Yes | No | No | Both call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI has no reason to. Firefox has no tasks |
+| Edit while offline | Yes | Yes | No | No | Changes wait on the device and are merged with other devices' changes when sent; see [Offline editing](Offline-Editing). The CLI and Firefox need a connection |
 
 ## Account and devices
 

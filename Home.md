@@ -27,6 +27,9 @@ stores ciphertext.
 - [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks)
   covers what you can store, how it is organised, and how to import and export
   it.
+- [Offline editing](Offline-Editing) covers what works without a connection,
+  when changes are sent, and what happens when two devices changed the same
+  thing.
 - [Devices and pairing](Devices-and-Pairing) covers adding a device, why your
   password alone cannot do it, and what removing one costs.
 - [Recovery and passwords](Recovery-and-Passwords) covers your password, your 24

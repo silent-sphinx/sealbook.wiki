@@ -185,7 +185,7 @@ sequenceDiagram
     alt seq and revisions are next, recomputed root matches
         S-->>D: { first_revision, latest_revision }
     else another device wrote first
-        S-->>D: 409, refetch and retry
+        S-->>D: 409, re-plan against what was written
     end
 ```
 
