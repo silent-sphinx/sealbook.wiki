@@ -151,8 +151,14 @@ working.
 
 ```bash
 sealbook devices list
+sealbook devices rename --name "Build box"
+sealbook devices rename --device-id <uuid> --name "Old phone"
 sealbook devices revoke --device-id <uuid>
 ```
+
+`list` shows each device's name, what kind of device it is and its id, with
+this one first. `rename` without `--device-id` renames this machine; an empty
+`--name ""` puts back the generated name.
 
 Revoking rotates the vault key, re-encrypts your whole vault and issues a new
 recovery phrase, so expect it to take a moment and to leave you with words to

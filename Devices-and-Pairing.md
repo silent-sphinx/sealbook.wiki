@@ -92,6 +92,30 @@ Android app this is in Settings. With the CLI:
 sealbook devices list
 ```
 
+Each device has a name, generated the first time it opens your vault, such as
+**Quiet Otter**. Next to it is the kind of device and a coarse description of
+it:
+
+| Kind | Example |
+| --- | --- |
+| Web browser | Firefox on macOS |
+| Firefox extension | macOS |
+| Android device | Google Pixel 8a |
+| CLI | Linux |
+
+Any device can rename any other, from the same list (`sealbook devices rename`
+on the CLI). Your own device's name is shown at the top of the web client, in
+the extension's popup and on the Android account screen.
+
+A device that has not opened your vault since names were added shows **Device
+type not reported yet**, under a name generated from its id. If you do not
+recognise it, it is probably one you stopped using.
+
+The names and descriptions are stored encrypted in your vault, like the rest
+of your data, so the server cannot read them. They are only labels: which
+devices are on your account is still decided by the signed list described
+below, never by a name.
+
 That list does not come from the server's word for it. It comes from a record
 your own devices sign each time the list changes, so a server cannot add a
 device of its own and have your clients believe in it.
