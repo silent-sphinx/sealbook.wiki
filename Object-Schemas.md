@@ -186,6 +186,13 @@ entries: `career`, `colleagues`, `family`, `friends`, `relationships`, `pets`,
 | `calendarId` | Absent is no calendar |
 | `location`, `notes`, `participants` | |
 | `recurrence` | [Recurrence](#recurrence) |
+| `alerts` | Reminders, at most 10: `[{ "minutesBefore": 15 }]` |
+
+`minutesBefore` counts back from a timed start, or from local midnight on an
+all-day event's first day, so `-540` is 09:00 on the day. It runs from `-1439`
+to `40320` (four weeks). Every client edits reminders, and only Android posts
+them, from a schedule kept on the phone. **An entry this build cannot read is
+written back exactly as stored.**
 
 ### Task
 
