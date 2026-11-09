@@ -153,6 +153,39 @@ proxy to Sealbook is secured separately; everything the proxy terminates, the
 proxy can see at the TLS layer, though not your plaintext, which is encrypted
 beneath it.
 
+## The pre-auth preflight
+
+Before a client sends anything that identifies you or your account, it reads the
+server's self-described crypto profile from `GET /health/crypto` and refuses a
+server it cannot safely use. The profile names the protocol generation, the
+transport and key exchange the server expects, the signature and AEAD suites, the
+password KDF, and whether the server withholds the OPAQUE response until a device
+has proved possession. The client checks each field against what this build
+requires.
+
+A mismatch is either a hard stop or a warning. A protocol this build does not
+speak, an object cipher, signature suite, key wrap or password KDF it cannot
+interoperate with, or (on the native clients) a server reporting that it does not
+require the post-quantum key exchange, all stop the flow before anything is sent.
+A looser sign-in policy, an unfamiliar recovery method, or a field the server left
+out is surfaced as a warning instead, so a legitimately different self-hosted
+server is not mistaken for a dangerous one.
+
+The profile is self-reported over TLS and carries no signature, so a dishonest
+server can lie about every field in it. It is worth checking anyway, because it
+catches an honestly misconfigured server before you trust it. The guarantees a
+hostile server cannot fake are the ones above: the TLS handshake, the pinned
+certificate, and the roster and manifest checks.
+
+The native clients, the CLI and Android, run the TLS handshake themselves, so they
+require X25519MLKEM768 at the handshake and refuse a server that does not
+negotiate it. The web app and the Firefox extension hand TLS to the browser, which
+does not let a page require a key exchange or read the certificate. There the
+preflight asserts the advertised profile and otherwise relies on the browser's own
+certificate validation and on the roster and manifest checks, so a server
+reporting that it does not require the post-quantum key exchange is a warning
+there rather than a refusal.
+
 ## Post-quantum posture
 
 The concern is harvest-now-decrypt-later: traffic captured today and decrypted
