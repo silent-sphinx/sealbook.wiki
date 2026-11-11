@@ -32,10 +32,21 @@ password to do it.
 Changing your password does not re-encrypt your vault and does not affect your
 devices. They carry on working.
 
+In the CLI:
+
+```bash
+sealbook account password
+```
+
+It asks for the current password, then the new one twice. Your other devices
+stay enrolled; their sessions end, so each asks for the new password the next
+time it signs in.
+
 ### Changing your username
 
 Also possible from the same place, and equally uneventful. Your data is tied to
-your account, not to the name on it.
+your account, not to the name on it. In the CLI: `sealbook account rename
+--username <new name>`.
 
 ## Your recovery phrase
 

@@ -61,8 +61,8 @@ machines sharing one identity is not something the protocol expects to see.
 Two different behaviours here, and the difference is worth knowing because one
 of them looks like a bug when you first meet it.
 
-**Account commands prompt you.** `register`, `login`, `pair`, `phrase` and
-`devices` ask for your password on the terminal and do not echo it.
+**Account commands prompt you.** `register`, `login`, `pair`, `phrase`,
+`account` and `devices` ask for your password on the terminal and do not echo it.
 
 **Data commands do not prompt.** `contacts`, `book`, `calendar`, `notes` and
 `notebook` require the password in the environment, and stop with this if it is
@@ -85,7 +85,8 @@ variable is readable by everything else you run in that shell.
 
 `SEALBOOK_PASSWORD` also satisfies the commands that would otherwise prompt,
 which is what makes scripting possible. `SEALBOOK_PHRASE` does the same for the
-recovery phrase during `recover`.
+recovery phrase during `recover`. `account password` also reads the new
+password from `SEALBOOK_NEW_PASSWORD`.
 
 ## Account commands
 
@@ -154,6 +155,7 @@ sealbook devices list
 sealbook devices rename --name "Build box"
 sealbook devices rename --device-id <uuid> --name "Old phone"
 sealbook devices revoke --device-id <uuid>
+sealbook devices prune
 ```
 
 `list` shows each device's name, what kind of device it is and its id, with
@@ -164,6 +166,34 @@ Revoking rotates the vault key, re-encrypts your whole vault and issues a new
 recovery phrase, so expect it to take a moment and to leave you with words to
 write down.
 
+`prune` removes the names left behind by revoked devices, and says how many it
+removed.
+
+### Change your password, rename or delete the account
+
+```bash
+sealbook account password
+sealbook account rename --username <new name>
+sealbook account delete
+```
+
+`password` asks for the current password, then the new one twice. Your vault is
+not re-encrypted. Other devices stay enrolled, but their sessions end and
+they sign in with the new password. Only this machine's state file is rewritten, and it is protected by a
+key in your keychain, not by the password, so nothing else needs re-wrapping.
+
+`rename` asks for your password, because it is registered again under the new
+name.
+
+`delete` removes the account and everything in it, on every device, and cannot
+be undone. It asks you to type the account name back and then for the password;
+there is no `--yes`. Afterwards this machine's state file and its keychain entry
+are removed.
+
+The server allows five logins a minute per account, and each of these commands
+signs in twice, so a script that runs several in a row will be told it is rate
+limited.
+
 ## Contacts
 
 Address books first:
@@ -171,7 +201,16 @@ Address books first:
 ```bash
 sealbook book list
 sealbook book create --name Work
+sealbook book rename --id <uuid> --name Clients --color "#3b82f6"
+sealbook book delete --id <uuid> --move-to Work
+sealbook book delete --id <uuid> --delete-contacts
 ```
+
+`book delete` asks the same question the web client does about the contacts in
+the book: `--move-to` keeps them by writing them into another book, and
+`--delete-contacts` deletes them with it. If the book holds contacts and you give
+neither, it stops and changes nothing. The default book cannot be deleted. `book
+rename` changes the name and colour you give and keeps the rest.
 
 Then contacts. `--book` takes a book name or id, and defaults to your first
 book:
@@ -181,8 +220,14 @@ sealbook contacts put --name "Ada Lovelace" --email ada@example.com
 sealbook contacts put --name "Grace Hopper" --book Work
 sealbook contacts list
 sealbook contacts list --book Work
+sealbook contacts search lovelace
+sealbook contacts search "+44 20" --book Work
 sealbook contacts delete --id <uuid>
 ```
+
+`contacts search` uses the same search as the other clients, over names,
+numbers, emails and the rest of the card, and prints the best match first.
+`list` prints in the shared name order.
 
 `put` prints the new contact's id, which is what the other commands want.
 
@@ -217,14 +262,35 @@ sealbook calendar list-calendars
 sealbook calendar add --title Dentist --start 2026-11-02T09:00:00Z --end 2026-11-02T09:30:00Z
 sealbook calendar add --title Standup --start 2026-11-02T09:00:00Z --calendar <uuid>
 sealbook calendar list
+sealbook calendar list --calendar <uuid> --from 2026-11-01 --to 2026-11-30
+sealbook calendar update --id <uuid> --title "Dentist (moved)" --start 2026-11-03T09:00:00Z
+sealbook calendar delete --id <uuid>
+sealbook calendar rename --id <uuid> --name Work --color "#3b82f6"
+sealbook calendar remove --id <uuid> --yes
+sealbook calendar export --calendar <uuid> --out family.ics
 ```
 
 `--start` and `--end` are timestamps. `--calendar` takes a calendar id and
 defaults to your first calendar.
 
+`calendar update` changes only the flags you give and keeps everything else the
+event has, including its repeat rule, location, guests and any fields a newer
+client added. `--clear-end` and `--clear-notes` remove those two. Giving
+`--alert` replaces the reminders.
+
+`calendar list` with `--from` and `--to` (both, as dates) shows the events in
+that window, and a repeating event appears once for each day it falls on there.
+Without them it lists each stored event once.
+
+`calendar remove` deletes the calendar **and every event in it**, as the web
+client does, on every device. It refuses unless you pass `--yes`. `calendar
+export` writes an `.ics` file for one calendar, or for every event if you leave
+out `--calendar`, with the same code the other clients use. Without `--out` it
+prints to stdout.
+
 `calendar add` cannot create a repeating event, and it does not set a time zone
 on one. Use the web client or the Android app for those. Repeating events made
-elsewhere are listed here as the single underlying event.
+elsewhere are kept intact by `calendar update`.
 
 `calendar import` reads an `.ics` file with the same code as the web client and
 the Android app, repeat rules and time zones included:
@@ -246,6 +312,7 @@ Notebooks first:
 ```bash
 sealbook notebook list
 sealbook notebook create --name Journal
+sealbook notebook rename --id <uuid> --name Diary --color "#3b82f6"
 sealbook notebook delete --id <uuid>
 ```
 
@@ -254,6 +321,7 @@ Then notes. The body comes from `--body`, from `--file`, or from standard input:
 ```bash
 sealbook notes add --title "Shopping" --body "Milk, bread, coffee"
 sealbook notes add --title "Meeting" --file ./meeting.md
+sealbook notes add --title "Agenda" --parent <uuid> --pin
 pandoc -t markdown report.docx | sealbook notes add --title Report --file -
 ```
 
@@ -284,9 +352,25 @@ sealbook notes import --file notes-export.md
 sealbook notes import --file notes.json --notebook <uuid>
 ```
 
-`notes update` replaces the title and body. Everything else the note carries,
-including its place in the tree and whether it is pinned, is left alone: the CLI
-writes only the keys it owns and merges them onto the stored note.
+`notes export` writes the notes as one Markdown file or a JSON backup, with the
+same code as the other clients. `--notebook` limits it to one notebook, and
+without `--out` it prints to stdout. The file is plaintext and is written
+readable only by you:
+
+```bash
+sealbook notes export --out notes.md
+sealbook notes export --format json --notebook <uuid> --out journal.json
+```
+
+`notes update` replaces the title and body. Everything else the note carries is
+left alone unless you ask: `--parent <uuid>` moves it under another note,
+`--clear-parent` moves it to the notebook's top level, and `--pin` or `--unpin`
+changes whether it is pinned. A parent that does not exist, or that sits under
+the note being moved, is refused, by the same rule tasks use. The CLI writes
+only the keys it owns and merges them onto the stored note.
+
+`notes list` prints pinned notes first, then the most recently edited, which is
+the order the other clients show.
 
 ## Bookmarks
 
@@ -295,12 +379,19 @@ Collections first. They nest, so a collection can sit inside another one:
 ```bash
 sealbook collection list
 sealbook collection create --name "Reading list"
-sealbook collection rename --id <uuid> --name Recipes
+sealbook collection create --name Recipes --parent <uuid>
+sealbook collection create --name Work --color "#3b82f6"
+sealbook collection rename --id <uuid> --name Cooking
+sealbook collection rename --id <uuid> --parent <uuid>
+sealbook collection rename --id <uuid> --clear-parent
 sealbook collection delete --id <uuid>
 ```
 
-`collection rename` changes the name only. Where the collection sits in the tree
-is set from the web client, and a rename made here leaves it where it was.
+`collection rename` changes only what you pass and leaves the rest where it was.
+`--parent` and `--clear-parent` move a collection in the tree. A parent that
+would put a collection under itself or one of its own children is refused, and
+the default collection stays at the top. Only a top-level collection carries a
+colour, so `--color` with a parent is refused.
 
 Then bookmarks. The title is optional and defaults to the address:
 
@@ -308,6 +399,7 @@ Then bookmarks. The title is optional and defaults to the address:
 sealbook bookmarks add --url https://doc.rust-lang.org/book/ --title "The Book"
 sealbook bookmarks add --url example.com/page
 sealbook bookmarks add --url https://example.com/ --collection <uuid>
+sealbook bookmarks add --url example.com --note "for the report" --tag rust --tag reading
 ```
 
 A bare host is given an `https://` scheme. Nothing is fetched: Sealbook never
@@ -325,8 +417,11 @@ sealbook bookmarks delete --id <uuid>
 `list` prints one line per bookmark with its collection, title and address.
 `show` prints the address alone, so it pipes into a browser or a downloader.
 
-`bookmarks update` replaces the address and title. The notes and tags a bookmark
-carries are the web client's, and an update made here leaves them as they were.
+`bookmarks update` replaces the address and title. A note or tags you leave out
+stay as they were. `--note` sets the note and `--clear-note` removes it; `--tag`
+(repeat for more) replaces the tags and `--clear-tags` removes them. Tags are
+trimmed and a repeat that differs only in case is dropped, as in the other
+clients. `list` prints the most recently edited first.
 
 ## Backing up the whole account
 

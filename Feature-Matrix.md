@@ -14,8 +14,8 @@ rewriting them.
 | Feature | Web | Android | CLI | Firefox | Reason or what closes the gap |
 | --- | --- | --- | --- | --- | --- |
 | Contacts and address books | Yes | Yes | Name and email only | No | CLI is a scripting tool: it sets a name and an email and keeps the rest of the card as stored. Firefox is a one-button bookmark saver |
-| Contact search | Yes | Yes | No | No | One index in core, used by both. The CLI lists, and leaves searching to the shell. Firefox has no contacts |
-| Calendars and events | Yes | Yes | Basic | No | CLI has no repeating events. Firefox has no calendars |
+| Contact search | Yes | Yes | Yes | No | One index in core, used by all three. Firefox has no contacts |
+| Calendars and events | Yes | Yes | Yes, bar making repeats | No | CLI can add, edit, delete, rename and export, and lists repeats by date range. Firefox has no calendars |
 | Repeating events | Yes | Yes | No | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one. Firefox has no calendars |
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
@@ -31,16 +31,17 @@ rewriting them.
 | Approve a pairing | Yes | Yes | Yes | No | Web retypes the other device's code. Android shows the code and the user compares it and taps Approve. Both end in the same core check. Firefox only pairs itself |
 | Recover with the phrase | Yes | Yes | Yes | No | Firefox only pairs |
 | Rotate the vault key and revoke a device | Yes | Yes | Yes | No | Firefox only pairs |
-| Change the account name | Yes | Yes | No | No | Both ask for the password and sign in with it first. CLI: not built. Firefox only pairs |
-| Delete the account | Yes | Yes | No | No | Both ask for the account name typed out and the password. CLI: not built. Firefox only pairs |
+| Change the account name | Yes | Yes | Yes | No | All ask for the password and sign in with it first. Firefox only pairs |
+| Change the password | Yes | Yes | Yes | No | All sign in with the current password first. Firefox only pairs |
+| Delete the account | Yes | Yes | Yes | No | All ask for the account name typed out and the password; the CLI has no flag to skip either. Firefox only pairs |
 
 ## Import and export
 
 | Feature | Web | Android | CLI | Firefox | Reason or what closes the gap |
 | --- | --- | --- | --- | --- | --- |
 | Contacts (vCard, CSV) | Yes | Yes | Yes | No | Firefox has no contacts |
-| Calendars (`.ics`) | Yes | Yes | Yes | No | Firefox has no calendars |
-| Notes | Yes | Yes | Yes | No | Firefox has no notes |
+| Calendars (`.ics`) | Yes | Yes | Yes (import and export) | No | Firefox has no calendars |
+| Notes | Yes | Yes | Yes (import and export) | No | Firefox has no notes |
 | Tasks | Yes | Yes | No | No | One task file, read and written by core. The CLI and Firefox have no tasks |
 | Whole-account export | Yes | Yes | Yes | No | Firefox only pairs |
 | Restore a whole-account export | Yes | Yes | Yes | No | Each keeps an item already in the vault unless asked to replace it, and writes in the batches core sizes. Firefox only pairs |
