@@ -449,6 +449,34 @@ stay as they were. `--note` sets the note and `--clear-note` removes it; `--tag`
 trimmed and a repeat that differs only in case is dropped, as in the other
 clients. `list` prints the most recently edited first.
 
+### Importing and exporting bookmarks
+
+```bash
+sealbook bookmarks export --out bookmarks.json
+sealbook bookmarks export --format html --out bookmarks.html
+sealbook bookmarks export --collection <uuid>
+sealbook bookmarks import --file bookmarks.json
+sealbook bookmarks import --file firefox-bookmarks.html --keep-folders
+sealbook bookmarks import --file bookmarks.json --new-collection "From the old app"
+```
+
+Two formats, both read and written by core so every client agrees on them:
+
+- **Sealbook JSON** is the file the web exports. A plain JSON array of
+  bookmarks is read too.
+- **Browser HTML** is the file Firefox, Chrome, Safari and Edge export and
+  import. Folders, tags, notes, and the date a bookmark was added are kept.
+  Entries that are not web pages, such as Firefox's saved searches and
+  bookmarklets, are skipped and counted.
+
+`import` picks the format from the file. Every bookmark is new, with a new id.
+They go into `--collection`, or the default collection. With `--keep-folders`
+the folders in the file become collections, nested under `--collection` if you
+give one; a folder whose name matches a collection that is already there (same
+parent, any case) is reused, so importing the same file twice does not double
+your collections. `export --collection` writes that collection and the ones
+nested in it. Without `--out`, `export` prints the file.
+
 ## Tasks
 
 Task lists first. They nest, and every account has a default list:
