@@ -239,6 +239,32 @@ leaves any others:
 sealbook contacts update --id <uuid> --name "Ada Lovelace"
 ```
 
+Left out, `--book` keeps the card in its book. (It used to send the card to the
+default book.)
+
+`put` and `update` also take `--phone`, `--org`, `--title`, `--nickname` and
+`--anniversary`. Each replaces its field when given and keeps it when left out,
+and has a `--clear-` form (`--clear-phones`, `--clear-work`, `--clear-nickname`,
+`--clear-anniversary`). `--phone` is a bare number or
+`value=+44 20 7946 0000;kind=work` and can repeat. `--org` and `--title` set the
+card's first job entry. `--anniversary` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
+
+```bash
+sealbook contacts update --id <uuid> --name "Ada Lovelace" --phone "+44 20 7946 0000" --org "Analytical Engines" --title Founder
+sealbook contacts show --id <uuid>
+```
+
+`contacts show` prints the whole card as readable lines. The profile has its
+own commands. Text is stored whole, however long:
+
+```bash
+sealbook contacts profile show --id <uuid>
+sealbook contacts profile set --id <uuid> --field howWeMet="At a lecture" --field interests="chess, maths"
+```
+
+Profile fields are `howWeMet`, `interests` and `music`; lists are comma
+separated, and an empty value clears the field.
+
 Import and export use the same vCard and CSV code as the web client and the
 Android app. An import reports each entry it skipped and why. `--book` on an
 import is where rows go unless a CSV row names its own book; on an export it

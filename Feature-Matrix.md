@@ -13,7 +13,7 @@ rewriting them.
 
 | Feature | Web | Android | CLI | Firefox | Reason or what closes the gap |
 | --- | --- | --- | --- | --- | --- |
-| Contacts and address books | Yes | Yes | Name and email only | No | CLI is a scripting tool: it sets a name and an email and keeps the rest of the card as stored. Firefox is a one-button bookmark saver |
+| Contacts and address books | Yes | Yes | Yes, bar socials, dates other than anniversary, attachments and photo | No | CLI sets name, email, phones, address, job, nickname, anniversary and profile text, and keeps the rest of the card as stored. Firefox is a one-button bookmark saver |
 | Contact search | Yes | Yes | Yes | No | One index in core, used by all three. Firefox has no contacts |
 | Calendars and events | Yes | Yes | Yes, bar making repeats | No | CLI can add, edit, delete, rename and export, and lists repeats by date range. Firefox has no calendars |
 | Repeating events | Yes | Yes | No | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one. Firefox has no calendars |
