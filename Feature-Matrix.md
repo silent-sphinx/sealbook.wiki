@@ -19,7 +19,7 @@ rewriting them.
 | Repeating events | Yes | Yes | No | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one. Firefox has no calendars |
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
-| Tasks and task lists | Yes | Yes | No | No | Both call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI has no reason to. Firefox has no tasks |
+| Tasks and task lists | Yes | Yes | Yes, bar setting "nth weekday" repeats | No | All three call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI can read and keep an "nth weekday" rule but not set one. Firefox has no tasks |
 | Edit while offline | Yes | Yes | No | No | Changes wait on the device and are merged with other devices' changes when sent; see [Offline editing](Offline-Editing). The CLI and Firefox need a connection |
 
 ## Account and devices
@@ -42,7 +42,7 @@ rewriting them.
 | Contacts (vCard, CSV) | Yes | Yes | Yes | No | Firefox has no contacts |
 | Calendars (`.ics`) | Yes | Yes | Yes (import and export) | No | Firefox has no calendars |
 | Notes | Yes | Yes | Yes (import and export) | No | Firefox has no notes |
-| Tasks | Yes | Yes | No | No | One task file, read and written by core. The CLI and Firefox have no tasks |
+| Tasks | Yes | Yes | Yes (import and export) | No | One task file, read and written by core. Firefox has no tasks |
 | Whole-account export | Yes | Yes | Yes | No | Firefox only pairs |
 | Restore a whole-account export | Yes | Yes | Yes | No | Each keeps an item already in the vault unless asked to replace it, and writes in the batches core sizes. Firefox only pairs |
 

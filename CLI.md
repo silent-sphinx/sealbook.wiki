@@ -449,6 +449,89 @@ stay as they were. `--note` sets the note and `--clear-note` removes it; `--tag`
 trimmed and a repeat that differs only in case is dropped, as in the other
 clients. `list` prints the most recently edited first.
 
+## Tasks
+
+Task lists first. They nest, and every account has a default list:
+
+```bash
+sealbook tasklist list
+sealbook tasklist create --name Work --color "#3b82f6"
+sealbook tasklist create --name Errands --parent Work
+sealbook tasklist rename --id Work --name Job
+sealbook tasklist move --id Errands --top
+sealbook tasklist delete --id Errands
+```
+
+A list is given by id or by name. `tasklist list` shows how many open tasks each
+holds. Deleting a list moves its tasks and sub-lists up to its parent, or to the
+default list from the top level; the default list cannot be deleted. These are
+the same rules the web and Android clients apply, because core decides them.
+
+Then tasks:
+
+```bash
+sealbook tasks add --title "Pay rent" --due 2026-11-20 --priority high --tag home
+sealbook tasks add --title "Call back" --list Work --due 2026-11-12T09:00
+sealbook tasks add --title "Check the meter" --parent <uuid>
+sealbook tasks add --title "Stand-up" --due 2026-11-12T09:00 --repeat "weekly;on=thu"
+sealbook tasks update --id <uuid> --priority low --clear-notes
+sealbook tasks done --id <uuid>
+sealbook tasks reopen --id <uuid>
+sealbook tasks move --id <uuid> --parent <uuid>
+sealbook tasks move --id <uuid> --top
+sealbook tasks move --id <uuid> --to-list Work
+sealbook tasks delete --id <uuid>
+```
+
+`--due` takes `YYYY-MM-DD`, `today`, `tomorrow`, or a time as
+`YYYY-MM-DDTHH:MM`. A time is read in this machine's time zone (add `Z` or an
+offset to give another) and stored as UTC, so every client shows it in its own.
+`--priority` is `low`, `medium`, `high` or a number from 1.
+
+`--repeat` starts with `daily`, `weekly`, `monthly` or `yearly`, then any of
+`;every=N`, `;on=mon,thu` (weekly), `;day=15` (monthly), `;until=YYYY-MM-DD` or
+`;count=N`. A repeating task needs a due date. Rules that name "the second
+Friday" can be read and kept but not set from here.
+
+`update` changes only what you pass. `--clear-notes`, `--clear-due`,
+`--clear-priority`, `--clear-tags` and `--clear-repeat` remove a field; `--tag`
+(repeat for more) replaces the tags. Fields this build does not know are kept.
+Moving a task to another list takes its subtasks along and takes it out from
+under its parent.
+
+`done` does what ticking does in the other clients. A repeating task stays open
+and moves to its next date, reopening any subtasks it had finished; anything
+else is marked done. `delete` removes one task and moves its subtasks up to its
+parent. A move that would put a task inside itself is refused.
+
+Reading them back:
+
+```bash
+sealbook tasks list
+sealbook tasks list --list Work --all
+sealbook tasks show --id <uuid>
+sealbook tasks agenda
+```
+
+`list` shows open tasks, soonest due first, then highest priority, with each
+subtask under its parent; a finished parent is kept while it has open subtasks.
+`--all` adds done tasks. `agenda` groups open tasks into overdue, today,
+tomorrow, the next five days, later and no date, plus what was finished today.
+
+Import and export use the same task file as the web client:
+
+```bash
+sealbook tasks export --out tasks.json
+sealbook tasks export --list Work
+sealbook tasks import --file tasks.json
+sealbook tasks import --file tasks.json --list Work
+sealbook tasks import --file tasks.json --new-list "From the old app"
+```
+
+An import writes new tasks, with new ids, into one list, keeping subtasks under
+their parents. It also reads a plain JSON array of tasks. Entries with no title
+are skipped and counted.
+
 ## Backing up the whole account
 
 `export` writes everything this device can read to one JSON file, the same
