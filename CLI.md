@@ -532,6 +532,73 @@ An import writes new tasks, with new ids, into one list, keeping subtasks under
 their parents. It also reads a plain JSON array of tasks. Entries with no title
 are skipped and counted.
 
+## Search
+
+```bash
+sealbook search basil
+sealbook search "pine nuts" --kind note --kind task
+sealbook search lovelace --limit 3
+```
+
+One query looks across contacts, events, notes, bookmarks and tasks. Every word
+must be found, case and accents are ignored, and a hit in a title ranks before
+one in a tag or address, which ranks before one in the body. Each hit prints its
+kind, id and title, with the notebook, list or collection in brackets and, for a
+body hit, the text around it. `--limit` is per kind and defaults to 5.
+
+It searches what the web's search palette does: finished tasks, archived
+contacts and address books, archived calendars, bookmarks in a collection kept
+out of "All Bookmarks", and any feature you have switched off are left out.
+
+## Attachments
+
+Files go on a contact (any file) or a note (photos only, as in the web):
+
+```bash
+sealbook attach add --to <contact-or-note-id> --file scan.pdf
+sealbook attach list
+sealbook attach list --to <id>
+sealbook attach get --id <attachment-id> --out scan.pdf
+sealbook attach get --id <attachment-id> --out -   # to stdout
+sealbook attach rm --id <attachment-id>
+sealbook attach sweep --dry-run
+sealbook attach sweep
+```
+
+The file is cut into chunks, each sealed on this machine before it is sent, so
+the server holds only ciphertext. The key and hash stay inside the note or
+contact, which is itself sealed. `get` checks what came back against that hash
+and refuses a file that does not match.
+
+- **Notes.** `add` also puts `![name](attachment:id)` at the end of the body.
+  That line is how a note shows a photo, and the web removes a photo whose line
+  is gone. `rm` takes the line out again. A file that is not an image is
+  refused for a note; put it on a contact.
+- **`get` without `--out`** writes the attachment's name in the current
+  directory and refuses to replace a file that is already there.
+- **`rm`** updates the note or contact first and deletes the stored file after,
+  so a failure leaves an orphan rather than a dangling reference.
+- **`sweep`** deletes stored attachments that no note or contact refers to, and
+  that are older than the server's grace period, so an upload in progress is
+  safe. `--dry-run` lists them without deleting.
+- Size is limited by the protocol; `add` says so before uploading anything.
+
+## Settings
+
+```bash
+sealbook settings show
+sealbook settings feature tasks off
+sealbook settings feature tasks on
+```
+
+`feature` takes `contacts`, `calendar`, `notes`, `bookmarks` or `tasks`. Switching
+one off hides it in the web and Android apps; nothing is deleted. The last
+feature left on cannot be switched off. Settings written by a newer app, and the
+contact mode and accent colour, are kept as they were.
+
+The CLI does not hide a feature that is off. A command for it prints a note on
+stderr and runs anyway, because the data is yours either way.
+
 ## Backing up the whole account
 
 `export` writes everything this device can read to one JSON file, the same

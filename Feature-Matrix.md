@@ -13,13 +13,17 @@ rewriting them.
 
 | Feature | Web | Android | CLI | Firefox | Reason or what closes the gap |
 | --- | --- | --- | --- | --- | --- |
-| Contacts and address books | Yes | Yes | Yes, bar socials, dates other than anniversary, attachments and photo | No | CLI sets name, email, phones, address, job, nickname, anniversary and profile text, and keeps the rest of the card as stored. Firefox is a one-button bookmark saver |
+| Contacts and address books | Yes | Yes | Yes, bar socials, dates other than anniversary and photo | No | CLI sets name, email, phones, address, job, nickname, anniversary and profile text, and keeps the rest of the card as stored. Firefox is a one-button bookmark saver |
 | Contact search | Yes | Yes | Yes | No | One index in core, used by all three. Firefox has no contacts |
 | Calendars and events | Yes | Yes | Yes, bar making repeats | No | CLI can add, edit, delete, rename and export, and lists repeats by date range. Firefox has no calendars |
 | Repeating events | Yes | Yes | No | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one. Firefox has no calendars |
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
 | Tasks and task lists | Yes | Yes | Yes, bar setting "nth weekday" repeats | No | All three call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI can read and keep an "nth weekday" rule but not set one. Firefox has no tasks |
+| Search across the vault | Yes | Yes | Yes | No | One index in core ranks notes, tasks, bookmarks, events and contacts the same way on each. The CLI leaves out what the web's search leaves out: finished tasks, archived items, bookmarks kept out of "All" and any feature switched off. Firefox has no search |
+| Attachments (contact files, note photos) | Yes | Yes | Yes, bar previews | No | Chunking, sealing and the hash check are core's. The CLI puts the `![name](attachment:id)` line in a note's body when it adds a photo, because the web drops a photo its note does not show. It records no thumbnail or image size. Firefox has no attachments |
+| Clean up orphaned attachments | Yes | Yes | Yes | No | `attach sweep`, with `--dry-run`. The same core rule, including the grace period for uploads in progress |
+| Switch features on and off | Yes | Yes | Yes, bar display preferences | No | `settings feature` uses the same rule: the last feature on stays on, and flags a newer app wrote are kept. The CLI shows contact mode and accent but does not change them. A command for a feature that is off warns and still runs |
 | Edit while offline | Yes | Yes | No | No | Changes wait on the device and are merged with other devices' changes when sent; see [Offline editing](Offline-Editing). The CLI and Firefox need a connection |
 
 ## Account and devices
