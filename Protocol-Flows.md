@@ -255,17 +255,27 @@ sequenceDiagram
     participant D as Device (Core)
     participant S as Server
     Note over D: Plan chunks of 4 MiB (max 200 MiB).<br/>Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
-    D->>S: POST attachments { attachment_id, chunk_count, chunk_size, total_plaintext_size }
+    D->>S: POST /v1/attachments/challenge
+    D->>S: POST attachments { attachment_id, chunk_count, chunk_size, total_plaintext_size, auth }
     Note over S: Reserve quota or refuse now.<br/>Re-declaring a pending id resumes.
     loop each chunk
         D->>S: PUT …/chunks/{i}, nonce in x-sealbook-nonce
     end
-    D->>S: POST …/commit
+    D->>S: POST /v1/attachments/challenge
+    D->>S: POST …/commit { auth }
     D->>S: Write the note or card holding adk + contentHash
     Note over D: Later, on read
     D->>S: GET …/chunks/{i}
     Note over D: Roll per-chunk SHA-256 with the count.<br/>Must equal contentHash or the download is refused.
 ```
+
+Create, commit and delete each carry a device signature (`auth`) over a fresh
+single-use challenge, the same scheme as account changes. The signature covers
+the operation, the collection and the attachment, and for a create the declared
+size and chunking. A bearer token alone cannot create, commit or delete an
+attachment. Chunk uploads stay on the token: a chunk can only land in an
+attachment a signed create reserved, and the note's content hash catches any
+substitution.
 
 The server cannot know which attachments are still referenced. A client sweeps
 orphans itself: `GET …/attachments` lists ids and ages, and an id no decrypted

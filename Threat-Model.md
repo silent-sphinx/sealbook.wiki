@@ -117,7 +117,10 @@ A session token is weaker than the password, deliberately:
 
 - A token alone can read ciphertext and metadata. It cannot decrypt anything.
 - A token alone cannot write, because a write needs a manifest signed by a
-  device's private keys, which live only on that device.
+  device's private keys, which live only on that device. Creating, committing
+  or deleting an attachment needs a device signature too. Uploading a chunk
+  into a pending attachment does not, but the note's content hash catches any
+  tampering.
 - A token more than five minutes old cannot rotate the key, change the password
   or username, revoke a device, or delete the account. Those need a fresh login.
 
