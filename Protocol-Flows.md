@@ -15,7 +15,7 @@ flowchart LR
         reg["POST /v1/opaque/register/{start,finish}"]
         login["POST /v1/opaque/login/{challenge,start,finish}"]
         rd["GET /v1/collections/{id}/changes<br/>GET …/keys<br/>GET …/manifest<br/>GET …/manifest/buckets<br/>GET …/roster"]
-        pair["POST /v1/pair/join<br/>GET /v1/pair/{id}<br/>POST /v1/pair/{id}/approve"]
+        pair["POST /v1/pair/join<br/>GET /v1/pair/{id}<br/>POST /v1/pair/{id}/{respond,confirm,approve,cancel}"]
         rec["POST /v1/recover/{start,finish}"]
         acct["POST /v1/account/challenge<br/>POST /v1/account/username<br/>POST /v1/account/password/start<br/>POST /v1/account/password<br/>DELETE /v1/account<br/>DELETE /v1/session"]
     end
@@ -100,31 +100,52 @@ sequenceDiagram
 The password alone can never enroll a device: the new device needs a wrap of
 the collection key, which only an enrolled device or the phrase can make.
 
+The joining device makes an eight-word code. The first three words are a
+**nameplate** the server sees, to put the two devices in touch. The other five
+never leave the devices: they are the password for a
+[CPace](https://datatracker.ietf.org/doc/draft-irtf-cfrg-cpace/) run (a PAKE)
+relayed through the server, whose associated data is the joining device's public
+keys.
+
 ```mermaid
 sequenceDiagram
     participant J as Joining device
     participant S as Server
     participant A as Approving device
-    J->>S: pair/join { username, device keys, enrollment_signature }
-    S-->>J: { pair_id, pair_code, confirm, roster_seq, roster_transcript }
-    Note over J: Recompute confirm over its keys + roster.<br/>Pin that roster. Show pair_code and confirm.
-    loop every 2 s
-        J->>S: GET pair/{pair_id}
-        S-->>J: pending, ready, or 404 (expired)
-    end
-    Note over A: User types pair_code
-    A->>S: GET pair/{pair_code}
-    S-->>A: { device, confirm, roster_seq }
-    Note over A: Recompute confirm against the roster this<br/>device verified. Refuse on mismatch, roster moved,<br/>key rotated, or device already enrolled.
-    Note over A,J: User compares the two codes
-    A->>S: pair/{code}/approve { wrap, grant, roster + new device, confirmation }
-    S-->>J: ready
-    Note over J: Sign in, open the new wrap, verify the<br/>roster step from the pinned anchor
+    Note over J: Make the code: nameplate + 5 secret words.<br/>Show the words and a QR code.
+    J->>S: pair/join { username, device keys, enrollment_signature, nameplate, sid, share }
+    S-->>J: { pair_id }
+    Note over A: User types or scans the code
+    A->>S: GET pair/{nameplate} (session on the account)
+    S-->>A: { device keys, sid, joiner share }
+    Note over A: Refuse if the key rotated or the device is enrolled.<br/>Finish CPace over the secret words and those keys.
+    A->>S: pair/{nameplate}/respond { share }
+    J->>S: GET pair/{pair_id}
+    S-->>J: responded { approver share }
+    Note over J: Finish CPace over its own keys
+    J->>S: pair/{pair_id}/confirm { hello sealed under the run's key }
+    A->>S: GET pair/{nameplate}
+    S-->>A: confirmed { hello }
+    Note over A: Open hello. If it does not open, the code was<br/>wrong or the keys were swapped: cancel.<br/>Otherwise show what the device says it is.
+    Note over A: User approves
+    A->>S: pair/{nameplate}/approve { wrap, grant, roster + new device, sealed pin }
+    J->>S: GET pair/{pair_id}
+    S-->>J: ready { sealed pin }
+    Note over J: Open the pin of the roster A signed and trust<br/>from it. Sign in with the password.
 ```
 
-Each side computes the confirmation code itself. It commits to the joining
-device's keys **and** the roster, so matching codes rule out a server that
-swapped keys or presented a different device set.
+The two runs only produce the same key if both devices hold the same secret
+words **and** the approving device is looking at the keys the joining device
+actually has, so a server that swaps keys cannot get a reply that opens. It
+never sees the secret words and cannot test guesses offline: it gets one guess
+per pairing, and a wrong guess makes the pairing fail where the user sees it.
+The joining device's first roster pin also arrives sealed under the run's key,
+so the server cannot choose it either.
+
+Each step happens once: a pairing is answered by one device, which is then the
+only one that may approve it, and the joining device replies once. The join
+answer is a pair id and nothing else, so it says nothing about whether the
+username has an account.
 
 ## Recovery
 

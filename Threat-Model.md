@@ -131,9 +131,13 @@ pair. Revoking a device rotates the collection key and re-encrypts the whole
 vault under a new one, so the revoked device cannot read anything written after
 that point. It keeps whatever it had already synced; nothing can take that back.
 
-Pairing a new device requires both devices at once and a confirmation code that
-has to match on both screens, so the server cannot stand in the middle of a
-pairing.
+Pairing a new device requires both devices at once. The code the new device
+shows is the password for a PAKE bound to its keys, and the server only ever
+sees the first three of its eight words, so it cannot stand in the middle of a
+pairing: it gets one guess at the other five per attempt, and a wrong guess
+fails the pairing visibly. What a PAKE cannot stop is a user typing in a code
+someone else sent them, which is why the approving device shows what is joining
+and asks before adding it, and why only the new device ever shows a code.
 
 ## Transport, and who the certificate authority is
 

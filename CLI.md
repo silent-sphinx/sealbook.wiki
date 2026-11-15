@@ -119,16 +119,17 @@ On the new machine:
 sealbook pair-join --username alice
 ```
 
-It prints a pairing code and a confirmation code, then waits. On a machine
-already enrolled:
+It prints an eight-word pairing code, and the same code as a QR for a phone to
+scan, then waits. On a machine already enrolled:
 
 ```bash
-sealbook pair --code <pairing-code>
+sealbook pair --code "<the eight words>"
 ```
 
-That prints a confirmation code and waits for you to type the one the new
-machine shows. **Check that they match before you approve.** A pairing attempt
-expires after three minutes. See [Devices and pairing](Devices-and-Pairing).
+That waits for the new machine to answer, shows what it says it is, and asks
+before approving. A mistyped code is refused and cannot be retried: start again
+on the new machine. A pairing attempt expires after three minutes. See
+[Devices and pairing](Devices-and-Pairing).
 
 ### Recover an account
 

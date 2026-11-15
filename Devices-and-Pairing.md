@@ -31,36 +31,38 @@ one approves.
 ### On the new device
 
 Choose the option to add this device to an existing account and enter your
-username. It will show you a **pairing code** and a short **confirmation code**,
-then wait.
+username. It shows an eight-word **pairing code**, and the same code as a QR
+code, then waits.
 
 ### On the device you already have
 
-Enter the pairing code from the new device. You will be shown a confirmation
-code and asked to confirm it.
+Choose **Add device**, then scan the QR code or type the eight words. You can
+type just the first four letters of each word.
 
-### Check the confirmation code
+Once the new device answers, you are shown what it says it is, such as
+**Firefox on macOS** or **Google Pixel 8a**, and asked whether to approve it.
+**Only approve a device you are holding and set up yourself.** Approving gives
+it the key to your vault.
 
-**Compare the confirmation code on both screens before you approve.** They must
-match, character for character. Spaces and capitalisation do not matter.
+There is nothing to compare by eye. The code is not just an address: only the
+first three words are sent to the server, and the other five prove to each
+device that the other one has the same code. If the server tried to put a
+device of its own in the middle, or the code was mistyped, the pairing fails
+instead of going through.
 
-This is the one step people are tempted to skip, and it is the step that does
-the work. The two devices talk to each other through the server, and that code
-is derived from the conversation they actually had. If something had interposed
-itself in the middle, the codes on the two screens would not agree. Approving
-without looking throws that protection away.
+### If it fails
 
-If the codes do not match, stop. Do not approve. Start again, and if it happens
-twice, something is wrong with your connection to the server rather than with
-the pairing.
+A code works for one attempt. If you mistype it, or the pairing is refused,
+start again on the new device for a fresh code. Never type in a code someone
+sent you: a code only ever comes from the screen of the device you are adding.
 
 ### Time limit
 
 A pairing attempt lasts **three minutes**. If you run out of time, nothing is
 harmed: start again on the new device for a fresh code.
 
-Once approved, the new device is enrolled and you can sign in on it with your
-password from then on.
+Once approved, the new device asks for your password once to finish, and you can
+sign in on it from then on.
 
 ## Pairing with the CLI
 
@@ -70,16 +72,15 @@ The same flow, spelled out. On the new machine:
 sealbook --server https://sealbook.lan:8443 pair-join --username alice
 ```
 
-It prints a pairing code and a confirmation code, then waits. On a machine
-already enrolled:
+It prints the eight words, and the code as a QR in the terminal for a phone to
+scan, then waits. On a machine already enrolled:
 
 ```bash
-sealbook --server https://sealbook.lan:8443 pair --code <pairing-code>
+sealbook --server https://sealbook.lan:8443 pair --code "<the eight words>"
 ```
 
-That asks for your password, then prints a confirmation code and waits for you
-to type the one the new machine is showing. Check them against each other, then
-type it in.
+That asks for your password, waits for the new machine to answer, shows what it
+says it is, and asks before approving.
 
 The new machine prints `approved` and can then run `sealbook login`.
 
