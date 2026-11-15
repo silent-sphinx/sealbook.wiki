@@ -136,9 +136,9 @@ sequenceDiagram
     participant D as Recovering device
     participant S as Server
     Note over D: Derive phrase key and lookup_id from 24 words
-    D->>S: recover/start { username, lookup_id, OPAQUE registration request }
+    D->>S: recover/start { username, lookup_id, OPAQUE registration request,<br/>phrase_proof }
     S-->>D: { recovery_id, phrase wrap, roster, collection_id,<br/>OPAQUE response, challenge }
-    Note over S: No match returns a decoy of the same shape
+    Note over S: No match, or a proof that does not verify,<br/>returns a decoy of the same shape
     Note over D: Open phrase wrap, check the roster<br/>with the collection key it holds
     D->>S: recover/finish { new device, enrollment_signature,<br/>OPAQUE upload, new recovery wrap + kdf_salt,<br/>roster + this device (phrase-signed),<br/>wrap for this device, phrase_proof }
     S-->>D: { account_id, collection_id }
@@ -146,6 +146,12 @@ sequenceDiagram
     S-->>D: recovery_pending = true
     D->>S: POST rotate (new key, new phrase)
 ```
+
+The OPAQUE response in `recover/start` is evaluated under the OPRF key the
+current password is registered under, so it would let anyone test password
+guesses. The server evaluates it under the username only when `phrase_proof`
+verifies against the account's phrase key. Any other start is evaluated under
+a name no account can hold.
 
 ## Account changes
 
