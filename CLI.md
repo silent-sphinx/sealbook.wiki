@@ -458,6 +458,8 @@ sealbook bookmarks export --format html --out bookmarks.html
 sealbook bookmarks export --collection <uuid>
 sealbook bookmarks import --file bookmarks.json
 sealbook bookmarks import --file firefox-bookmarks.html --keep-folders
+sealbook bookmarks import --file firefox-bookmarks.html --folder-depth 1
+sealbook bookmarks import --file firefox-bookmarks.html --keep-folders --skip-folder "Bookmarks Toolbar/Old"
 sealbook bookmarks import --file bookmarks.json --new-collection "From the old app"
 ```
 
@@ -475,7 +477,11 @@ They go into `--collection`, or the default collection. With `--keep-folders`
 the folders in the file become collections, nested under `--collection` if you
 give one; a folder whose name matches a collection that is already there (same
 parent, any case) is reused, so importing the same file twice does not double
-your collections. `export --collection` writes that collection and the ones
+your collections. `--folder-depth N` keeps only the first N levels of folders
+(`1` makes a collection for each top-level folder), and what is deeper goes in
+the folder above. `--skip-folder` leaves a folder, and everything in it, out;
+`--merge-folder` files a folder's bookmarks in the folder above. Both take the
+folder's path with its names joined by `/`, and can be repeated. `export --collection` writes that collection and the ones
 nested in it. Without `--out`, `export` prints the file.
 
 ## Tasks
