@@ -203,14 +203,16 @@ Address books first:
 sealbook book list
 sealbook book create --name Work
 sealbook book rename --id <uuid> --name Clients --color "#3b82f6"
+sealbook book delete --id <uuid>
 sealbook book delete --id <uuid> --move-to Work
-sealbook book delete --id <uuid> --delete-contacts
+sealbook book delete --id <uuid> --forever --delete-contacts
 ```
 
-`book delete` asks the same question the web client does about the contacts in
-the book: `--move-to` keeps them by writing them into another book, and
-`--delete-contacts` deletes them with it. If the book holds contacts and you give
-neither, it stops and changes nothing. The default book cannot be deleted. `book
+`book delete` moves the book to the [trash](#the-trash) with the contacts in it;
+`--move-to` first writes them into another book, so they stay out. With
+`--forever` the book is deleted for good, and if it holds contacts you must
+give `--move-to` or `--delete-contacts`, or it stops and changes nothing. The
+default book cannot be deleted. `book
 rename` changes the name and colour you give and keeps the rest.
 
 Then contacts. `--book` takes a book name or id, and defaults to your first
@@ -498,9 +500,9 @@ sealbook tasklist delete --id Errands
 ```
 
 A list is given by id or by name. `tasklist list` shows how many open tasks each
-holds. Deleting a list moves its tasks and sub-lists up to its parent, or to the
-default list from the top level; the default list cannot be deleted. These are
-the same rules the web and Android clients apply, because core decides them.
+holds. Deleting a list moves it to the [trash](#the-trash) with its tasks and
+sub-lists; the default list cannot be deleted. These are the same rules the web
+and Android clients apply, because core decides them.
 
 Then tasks:
 
@@ -536,8 +538,8 @@ under its parent.
 
 `done` does what ticking does in the other clients. A repeating task stays open
 and moves to its next date, reopening any subtasks it had finished; anything
-else is marked done. `delete` removes one task and moves its subtasks up to its
-parent. A move that would put a task inside itself is refused.
+else is marked done. `delete` moves a task to the [trash](#the-trash) with its
+subtasks. A move that would put a task inside itself is refused.
 
 Reading them back:
 
@@ -566,6 +568,27 @@ sealbook tasks import --file tasks.json --new-list "From the old app"
 An import writes new tasks, with new ids, into one list, keeping subtasks under
 their parents. It also reads a plain JSON array of tasks. Entries with no title
 are skipped and counted.
+
+## The trash
+
+Every `delete` (and `calendar remove`) moves the item to the trash, with
+everything inside it, rather than removing it. Add `--forever` to delete for
+good instead; `calendar remove --forever` also needs `--yes`.
+
+```bash
+sealbook trash list
+sealbook trash restore --id <uuid>
+sealbook trash purge --id <uuid>
+sealbook trash empty --yes
+sealbook trash expire
+```
+
+`list` shows what is in the trash, newest first, with how many items each one
+took with it and how many days are left. `restore` brings an item back, into
+the default container if the one it came from is still in the trash. `purge`
+and `empty` delete for good, everything inside included. `expire` deletes what
+has been in the trash for more than 30 days, which the web and Android clients
+also do once a day. Search leaves out everything in the trash.
 
 ## Search
 

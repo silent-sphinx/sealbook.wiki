@@ -19,6 +19,32 @@ Items are grouped into containers: **address books** for contacts, **calendars**
 for events, **notebooks** for notes, **collections** for bookmarks, **task lists**
 for tasks. A new account gets one of each, and you can make more at any time.
 
+## The trash
+
+Deleting anything, from any client, moves it to the trash rather than removing
+it. Each tab has its own **Trash** (in the sidebar on the web, in the menu on
+Android, and `sealbook trash` in the CLI), listing what was deleted from it,
+newest first.
+
+- **Containers go in whole.** Deleting a notebook, address book, calendar,
+  collection or task list takes everything in it along, and so does deleting a
+  note or task with others under it. The trash lists the container once, with a
+  count of what it holds.
+- **Restore** puts an item back where it was. If the container or parent it
+  came from is still in the trash, it comes back at the top level, or in the
+  default container, rather than bringing that container back too.
+- **Delete forever** and **Empty trash** remove items, and everything inside
+  them, from every device. This cannot be undone.
+- Items are **deleted for good after 30 days**. The server cannot read what is
+  in the trash, so a client does this, once a day, when it is next opened.
+- The default container of each kind cannot be deleted.
+
+To the server, putting something in the trash is an ordinary edit: it still
+does not learn what kind of thing you deleted. Something in the trash still
+counts towards your storage until it is deleted for good. Older clients that
+predate the trash show trashed items as if they were not deleted; update every
+client you use.
+
 ## Contacts
 
 A contact can hold what you would expect: names, phone numbers, email
@@ -110,10 +136,8 @@ collection can sit inside another one, so you can keep "Work / Rust / Async"
 without inventing a naming scheme. Selecting a collection shows everything in it
 including the collections beneath it.
 
-Deleting a collection does not delete what was in it. The bookmarks and any
-collections inside it move up one level, to the parent, or to the default
-collection if there was no parent. There is no undo in a Sealbook vault, so
-nothing is removed that you did not name.
+Deleting a collection moves it to the [trash](#the-trash) with the bookmarks
+and collections inside it, and restoring it brings them all back together.
 
 **Sealbook never opens a bookmark.** It does not fetch the page to fill in a
 title, and it does not download a favicon. Doing either would tell the site in

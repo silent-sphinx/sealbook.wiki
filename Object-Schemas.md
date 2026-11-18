@@ -162,6 +162,7 @@ RFC 3339 and client-generated, since the server keeps none.
 | `emails`, `phones`, `addresses`, `organizations`, `titles`, `anniversaries`, `onlineServices`, `nickNames`, `notes`, `media`, `speakToAs` | JSContact maps keyed `e1`, `e2`, … |
 | `sealbook:addressBookId`\* | |
 | `sealbook:archived` | Written only when true |
+| `sealbook:trashedAt` | RFC 3339 time it went into the trash; see below |
 | `sealbook:attachments` | Array of [Attachment](#attachment) |
 | `sealbook:profile` | [SealbookProfile](#sealbookprofile) |
 
@@ -294,3 +295,15 @@ flowchart TD
 
 The server needs nothing: no table, route or database version. A client missing
 the dispatch arm stores the objects but never shows them.
+
+## The trash stamp
+
+Every user item (Card, AddressBook, Calendar, CalendarEvent, Notebook, Note,
+TaskList, Task, BookmarkCollection, Bookmark) may carry `trashedAt`
+(`sealbook:trashedAt` on a Card), the RFC 3339 time it was moved to the trash.
+No type writer owns it: an ordinary edit carries it through, and only core's
+`trash_write` and `trash_restore_write` set or clear it. An item is hidden
+while it, an item it sits under (`parentId`), or its container is stamped.
+The rules are core's `trash` module, and `payloads/trash.json` holds every
+client to them.
+
