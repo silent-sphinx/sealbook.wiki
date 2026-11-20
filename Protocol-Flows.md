@@ -39,7 +39,7 @@ flowchart LR
 flowchart TD
     ck["Collection key (epoch N)"]
     ck --> dw["Wrap per device<br/>kind device, X-Wing HPKE"]
-    ck --> pw["Phrase wrap<br/>kind phrase, X-Wing HPKE"]
+    ck --> pw["Phrase wrap<br/>kind phrase, HKDF + XChaCha20-Poly1305"]
     ck --> rw["Recovery wrap<br/>sealed under Argon2id(password, kdf_salt)"]
 
     roster["Roster seq S, epoch N<br/>devices + phrase verification keys"]

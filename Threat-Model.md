@@ -49,6 +49,16 @@ makes synchronisation work at all.
   list changing.
 - The IP addresses your devices connect from. The rate limiter needs them.
 - That a recovery happened, and that a key rotation happened.
+- Which object is your account settings, and how often it changes. The default
+  address book, notebook, calendar, bookmark collection and task list, and the
+  settings object, are stored under fixed ids, so the server can tell them from
+  the rest even though it cannot read them.
+- Which usernames exist. Registration and a username change answer "username
+  taken", so anyone who can reach the port can test whether a name is in use.
+  Login does not leak this: an unknown name and a wrong proof both get a decoy
+  of the same shape. If the names on your server are sensitive, set
+  `SEALBOOK_DISABLE_REGISTRATION=1` once your accounts exist, which stops the
+  check from being asked.
 
 If hiding the *pattern* of your use from the person running the server matters
 to you, Sealbook does not do that. The person running the server is normally
@@ -131,6 +141,15 @@ pair. Revoking a device rotates the collection key and re-encrypts the whole
 vault under a new one, so the revoked device cannot read anything written after
 that point. It keeps whatever it had already synced; nothing can take that back.
 
+The password-authentication step is the one classical piece of the login: OPAQUE
+is not post-quantum. A quantum computer that captured one credential response
+could recover the server's OPRF key from it and then guess the password offline,
+at Argon2id cost. Getting such a response needs an enrolled device's signing key,
+because the server checks the device's hybrid signature before it answers a login
+start, and a device that has that key already exposes its at-rest records. So
+this adds nothing an attacker holding a device did not already have. It will be
+revisited when the CFRG has a post-quantum OPRF or OPAQUE profile.
+
 Pairing a new device requires both devices at once. The code the new device
 shows is the password for a PAKE bound to its keys, and the server only ever
 sees the first three of its eight words, so it cannot stand in the middle of a
@@ -200,15 +219,29 @@ by a quantum computer later.
 
 - **Transport:** X25519MLKEM768, required rather than preferred.
 - **Key wrapping:** X-Wing, a hybrid of X25519 and ML-KEM-768, for every copy of
-  the collection key handed to a device.
+  the collection key handed to a device. The phrase wrap is symmetric: a key
+  derived by HKDF from the phrase's 256 bits, with XChaCha20-Poly1305.
 - **Signatures:** every device signature is a dual signature, ML-DSA-65 and
   Ed25519, and both must verify.
 - **Symmetric:** XChaCha20-Poly1305, which needs no replacement.
 
-The classical halves are still there on purpose: a break in the post-quantum
-scheme should not be a break in Sealbook. The one place this is not true is the
-self-signed certificate's own signature, which is ECDSA P-256; that is why those
-certificates expire after a year rather than lasting indefinitely.
+Three classical pieces remain, each contained:
+
+- **OPAQUE** authenticates the password. Login start checks the device's hybrid
+  signature first, and the exchange runs inside the post-quantum TLS session, so
+  recording the traffic does not yield a response to attack. See the device
+  section above for what a quantum attacker holding a device could do.
+- **CPace pairing** authenticates the pairing run and nothing more. The
+  collection key does not travel through it: it is sent as an X-Wing wrap. Against
+  a quantum attacker the code is quantum-annoying rather than broken, since each
+  guess at the 55-bit secret needs a live run.
+- **The self-signed certificate's signature**, ECDSA P-256. Breaking it takes an
+  active attack at connection time, not a recording made now and opened later,
+  which is why those certificates expire after a year rather than lasting
+  indefinitely.
+
+The classical halves of the hybrids are still there on purpose: a break in the post-quantum
+scheme should not be a break in Sealbook.
 
 ## Out of scope
 
@@ -218,6 +251,12 @@ Things Sealbook does not and cannot defend against:
   reads your vault, and no server-side property changes that.
 - **A compromised client build.** If the code running on your device is not the
   code in these repositories, none of the above holds.
+- **Where the web app comes from.** Whoever serves the web app's JavaScript can
+  change it to read the vault of anyone who loads it. A server that hosts its own
+  web client is therefore trusted with more than the table above says, for the
+  people who use that client. Host the web client apart from the server, or accept
+  that a compromised host compromises web users. The native clients and the
+  extension are not served this way.
 - **Losing both your password and your phrase.** There is no third path. The
   server cannot help; it has no form of your key that it can open.
 - **Traffic analysis.** See what the server necessarily knows, above.

@@ -60,16 +60,17 @@ payload.
 
 One **collection key** encrypts every object in a vault. Nobody signs in with
 it; instead it is wrapped separately for each party that is allowed to reach it,
-and each party unwraps its own copy. The device and phrase wraps use X-Wing, a
-hybrid post-quantum HPKE; the recovery wrap is sealed under a key the password
-derives through Argon2id.
+and each party unwraps its own copy. The device wraps use X-Wing, a
+hybrid post-quantum HPKE. The phrase wrap is symmetric: HKDF from the phrase's
+256 bits of entropy, then XChaCha20-Poly1305. The recovery wrap is sealed under a
+key the password derives through Argon2id.
 
 ```mermaid
 flowchart TD
     ck["Collection key<br/>32 bytes"]
 
     ck --> dw["Device wrap<br/>X-Wing HPKE"]
-    ck --> pw["Phrase wrap<br/>X-Wing HPKE"]
+    ck --> pw["Phrase wrap<br/>HKDF + XChaCha20-Poly1305"]
     ck --> rw["Recovery wrap<br/>password KEK"]
 
     dw --> dsk["Device HPKE secret<br/>(never leaves the device)"]
