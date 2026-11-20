@@ -6,7 +6,7 @@ server repository, generated from the Rust and checked in:
 
 | Bundle | `$id` | Describes | Generated from |
 | --- | --- | --- | --- |
-| `crates/sealbook-protocol/schema/wire.json` | `urn:sealbook:schema:wire` | Every request and response body of `sealbook-v1` | The wire structs, through `schemars` |
+| `crates/sealbook-protocol/schema/wire.json` | `urn:sealbook:schema:wire` | Every request and response body of `sealbook-v2` | The wire structs, through `schemars` |
 | `crates/sealbook-protocol/schema/payloads.json` | `urn:sealbook:schema:payloads` | The plaintext of each content type | The owned-key lists in `sealbook-core` |
 | `crates/sealbook-protocol/schema/files.json` | `urn:sealbook:schema:files` | The account, notes and tasks export files | `sealbook-core` |
 
@@ -63,6 +63,7 @@ above 1 is refused per object.
 ```mermaid
 flowchart TD
     settings["AccountSettings<br/>id …0004"]
+    label["DeviceLabel<br/>one per device"]
 
     ab["AddressBook<br/>default …0001"] --> card["Card"]
     nb["Notebook<br/>default …0002"] --> note["Note"]
@@ -95,6 +96,7 @@ flowchart TD
 | `Task` | `application/sealbook.task+json` | `taskListId` |
 | `TaskList` | `application/sealbook.task-list+json` | |
 | `AccountSettings` | `application/sealbook.settings+json` | |
+| `DeviceLabel` | `application/sealbook.device+json` | |
 
 **Reserved ids.** A default container sits at a fixed id
 (`00000000-0000-0000-0000-00000000000N`) so two devices creating it create one
@@ -122,12 +124,16 @@ flowchart TD
     keep --> merge
     merge --> ver{"Stored minor<br/>later than ours?"}
     ver -->|yes| sv["Keep stored version"]
-    ver -->|no| ov["Write 1.0"]
+    ver -->|no| ov["Write 1.1"]
     sv --> out["Absent optionals omitted,<br/>never null"]
     ov --> out
 ```
 
-- Every payload carries `@type` and `version` (`major.minor`, currently `1.0`).
+- The rules table below is the bundle's `x-sealbook-rules`, generated rather
+  than copied.
+- A payload declaring `1.0` or no version is read as `1.1`: an event with no
+  calendar is in the default one, and a Card's legacy keys are read under their
+  canonical ones. A write stores `1.1`.
 - Readers are lenient: a field of the wrong type reads as absent, and a payload
   that is not an object still lists under a fallback title. A fallback shown is
   never written back.
@@ -141,7 +147,18 @@ flowchart TD
 ## Payloads
 
 Required keys are marked `*`; all are always written by core. Timestamps are
-RFC 3339 and client-generated, since the server keeps none.
+RFC 3339 and client-generated, since the server keeps none. An object written
+before payload 1.1 may lack `createdAt` and `updatedAt`: a reader treats absent as
+unknown, a date sort puts unknown last, and nothing invents a time.
+
+| Group | Keys | Rule |
+| --- | --- | --- |
+| Header | `@type`, `version` | Required on every payload. A Card's `version` is RFC 9553's, always `1.0`; its schema version is `sealbook:version` |
+| Metadata | `createdAt`, `updatedAt` | Written by every write from 1.1; may be absent on older objects |
+| Trash | `trashedAt` | Optional; owned only by core's `trash` module |
+| Container link | per type (see above) | Required on every item |
+| Flags | `archived`, `hideFromAll`, `pinned`, `done`, `favorite` | Written only when true; absent is false |
+| Nesting | `parentId` | Optional; missing, self or a cycle reads as top level |
 
 ### Note
 
@@ -159,6 +176,7 @@ RFC 3339 and client-generated, since the server keeps none.
 | Key | |
 | --- | --- |
 | `name`\*, `created`\*, `updated`\* | |
+| `sealbook:version`\* | The Sealbook schema version. `version` stays `1.0`, the JSContact version |
 | `emails`, `phones`, `addresses`, `organizations`, `titles`, `anniversaries`, `onlineServices`, `nickNames`, `notes`, `media`, `speakToAs` | JSContact maps keyed `e1`, `e2`, … |
 | `sealbook:addressBookId`\* | |
 | `sealbook:archived` | Written only when true |
@@ -183,8 +201,8 @@ entries: `career`, `colleagues`, `family`, `friends`, `relationships`, `pets`,
 | Key | |
 | --- | --- |
 | `title`\*, `start`\* | `start` is `YYYY-MM-DD` for all day, or a date and time with `T` |
+| `calendarId`\*, `createdAt`\*, `updatedAt`\* | An upgraded event with no calendar goes in the default one |
 | `end`, `timezone` | `timezone` is an IANA name |
-| `calendarId` | Absent is no calendar |
 | `location`, `notes`, `participants` | |
 | `recurrence` | [Recurrence](#recurrence) |
 | `alerts` | Reminders, at most 10: `[{ "minutesBefore": 15 }]` |
@@ -217,9 +235,15 @@ written back exactly as stored.**
 
 | Type | Keys |
 | --- | --- |
-| `AddressBook`, `Notebook` | `name`\* |
-| `Calendar` | `name`\*, `color`\* (CSS), `favorite`\*, `archived` (only when true) |
-| `BookmarkCollection`, `TaskList` | `name`\*, `color` (accent key or CSS), `parentId` |
+Every container carries `name`\*, `createdAt`\* and `updatedAt`\*, and may carry
+`color` (an accent key or CSS), `archived` and `hideFromAll` (each written only
+when true) and `trashedAt`. Beyond that:
+
+| Type | Also |
+| --- | --- |
+| `AddressBook`, `Notebook` | |
+| `Calendar` | `favorite` (only when true) |
+| `BookmarkCollection`, `TaskList` | `parentId` |
 
 ### AccountSettings
 
@@ -228,6 +252,15 @@ written back exactly as stored.**
 | `features`\* | One boolean per feature; at least one on. A flag from a later build rides through |
 | `contactMode`\* | `basic` or `detailed` |
 | `accent`\* | `blue`, `cyan`, `green`, `amber`, `rose`, `purple` |
+
+### DeviceLabel
+
+`@type: DeviceLabel`, `deviceId`\* (the roster device it describes), `name`\* (1 to
+40 characters), `kind` (`web`, `firefox`, `android` or `cli`; a later kind reads as
+unknown) and `platform` (coarse: browser and OS, or the phone model, never a
+version or a hostname, at most 60 characters). The roster holds only keys, so
+the label is what makes a device list readable. It is sealed like any object and
+the server cannot read it.
 
 ### Recurrence
 
@@ -256,7 +289,7 @@ bytes live outside the sealed-object set; see
 
 ```mermaid
 flowchart TD
-    ae["AccountExport<br/>@type SealbookAccountExport, version 1.0"]
+    ae["AccountExport<br/>@type SealbookAccountExport, version 1.1"]
     ae --> acc["account: server, username,<br/>accountId, collectionId, deviceId"]
     ae --> objs["objects[] sorted by contentType, id"]
     ae --> un["unreadable (only when > 0)"]
@@ -264,10 +297,10 @@ flowchart TD
     eo -->|yes| pl["{ id, contentType, payload }"]
     eo -->|no| tx["{ id, contentType, text }"]
 
-    ne["NotesExport<br/>version 1.0"] --> nn["notebooks[] { id, name }"]
+    ne["NotesExport<br/>@type SealbookNotesExport, version 1.1"] --> nn["notebooks[] { id, name }"]
     ne --> nt["notes[] { title, body, notebook,<br/>notebookId, pinned, createdAt, updatedAt }"]
 
-    te["TasksExport<br/>@type sealbook-task-export, version 1"] --> tls["lists[] { id, name, color, parentId }"]
+    te["TasksExport<br/>@type SealbookTasksExport, version 1.1"] --> tls["lists[] { id, name, color, parentId }"]
     te --> tks["tasks[] stored Task keys +<br/>id, listName, parentId in this file"]
 ```
 
@@ -275,7 +308,9 @@ flowchart TD
   vault exports to the same bytes from any client. A reader refuses another
   major and accepts a later minor. An object whose id is not a UUID is left out
   and counted in `unreadable`, which an import reports as an incomplete restore.
-- **Notes and tasks exports** are for people. An import also accepts a bare
+- **Notes, tasks and bookmarks exports** are for people. Bookmarks have their own
+  `SealbookBookmarksExport`, version 1.1. Files tagged with the old tags
+  (including `sealbook-task-export` with a numeric version) still import. An import also accepts a bare
   array of notes or tasks, does not read `version`, and reads each entry as a
   stored payload. A task without a title is skipped; a subtask whose parent is
   missing or on a cycle lands at the top level.

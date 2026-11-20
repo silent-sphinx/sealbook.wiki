@@ -10,8 +10,8 @@ The short version: the server stores ciphertext it cannot read, and it cannot
 add a device, forge a write or quietly drop an object without a client noticing.
 It can see how much you store and when, it can stop answering, and it can serve
 you a stale but genuine view of your own vault. Your recovery phrase is a
-complete credential for your account, and your password is what protects a copy
-of your collection key that the server holds.
+complete credential for your account. Your password never protects a copy of your
+collection key, because the server holds no such copy.
 
 ## What the server never sees
 
@@ -23,13 +23,14 @@ that opens them is never uploaded in usable form.
   XChaCha20-Poly1305 under a per-collection key. A bookmark's address is part of
   its payload, so the server does not learn which sites you save.
 - **What kind of thing each object is.** Every row is stored under one content
-  type, `application/sealbook.sealed`, and the real type travels inside the
+  type, `application/vnd.sealbook.sealed`, and the real type travels inside the
   encrypted envelope. The server refuses a write that labels itself anything
   else, so it cannot learn that one row is a contact and another a note, and a
   deletion does not reveal what kind of thing was deleted.
 - **Exact sizes.** Plaintext is padded up to a power of two between 256 bytes
   and 8 MiB before encryption, so the server sees a size bucket rather than a
-  length.
+  length. Attachments are padded with Padmé, so the server learns an
+  attachment's size to within a few percent, never exactly.
 - **Your password.** Authentication is OPAQUE, an asymmetric password-authenticated
   key exchange: the password never leaves the device, not even hashed.
 - **Which sites you bookmark.** No client fetches a saved address, for a page
@@ -43,7 +44,8 @@ Encryption does not hide the shape of the traffic, and some of this is what
 makes synchronisation work at all.
 
 - Your username, and that an account exists.
-- How many objects you have, their size buckets, and the revision number and
+- How many objects you have, their size buckets (and an attachment's size to
+  within a few percent, since Padmé padding hides the exact length), and the revision number and
   timestamp of every write. A busy Tuesday is visible as a busy Tuesday.
 - How many devices you have, their public keys, and the signed history of that
   list changing.
@@ -96,6 +98,13 @@ of entropy and, on its own, it can:
 - and decrypt everything in your vault, because the server holds a copy of your
   collection key wrapped to a key derived from the phrase.
 
+One limit applies to a recovery. A device recovering with the phrase has no
+roster or manifest it already trusts, so nothing vouches for the ones the server
+shows it. A hostile server can show a recovering device a stale or doctored view
+of the vault. The rotation that follows the recovery signs a new roster and
+manifest from what the device sees, so recover from a device and a server you
+trust.
+
 Anyone who has the phrase has the account. Treat it the way you would treat a
 hardware wallet seed: on paper, somewhere physical, not in a password manager
 synced to a service you do not control, and never typed into anything but a
@@ -107,21 +116,24 @@ that rotation replaces the collection key and issues a new phrase. The server
 refuses writes until it is done, and the client does it immediately. If a
 recovery is interrupted before that, finish it.
 
-### Your password protects a copy of your collection key
+### Your password protects no copy of your collection key
 
-The server stores your collection key wrapped under a key derived from your
-password with Argon2id (64 MiB, 3 passes). That wrap is what lets a device
-recover the collection key from your password alone, which is how a device keeps
-working after a key rotation performed somewhere else.
+The server holds no copy of the collection key wrapped under your password. The
+only wraps it stores are one per enrolled device, to that device's X-Wing key,
+and the phrase wrap. A device that has been revoked or has lost its record gets
+back in by pairing or by the phrase, never by the password alone.
 
-It is not a way onto a new device. Signing in is bound to a device the account
-has already enrolled, so a device the account has never seen still has to be
-paired from an existing one or brought in with the recovery phrase.
+The password still matters in two places, and **someone who steals the database
+or a device can attack it offline** in both. Argon2id makes each guess expensive,
+but a guessable password is guessable:
 
-It also means that **someone who steals the database can attack your password
-offline.** Argon2id makes each guess expensive, but a guessable password is
-guessable. Use a long one. This is the single most load-bearing choice you make
-as a user.
+- the OPAQUE record the server stores for your account, and
+- a device's at-rest record, which is sealed under a key derived from the
+  password.
+
+Use a long password. The strength rule (a zxcvbn score of at least 3) is enforced
+by the client only. The server never sees the password, so it cannot check it, and
+a modified client can set a weak one.
 
 A session token is weaker than the password, deliberately:
 
@@ -137,7 +149,8 @@ A session token is weaker than the password, deliberately:
 ### A device holds the key, so losing one matters
 
 Every enrolled device holds the collection key, wrapped to its own X-Wing key
-pair. Revoking a device rotates the collection key and re-encrypts the whole
+pair. The wrap is bound to the account, the device and the key epoch, so the
+server cannot move one device's wrap to another. Revoking a device rotates the collection key and re-encrypts the whole
 vault under a new one, so the revoked device cannot read anything written after
 that point. It keeps whatever it had already synced; nothing can take that back.
 
@@ -157,6 +170,15 @@ pairing: it gets one guess at the other five per attempt, and a wrong guess
 fails the pairing visibly. What a PAKE cannot stop is a user typing in a code
 someone else sent them, which is why the approving device shows what is joining
 and asks before adding it, and why only the new device ever shows a code.
+
+### The migration window
+
+An account made before v2 owes one rotation, which the first client to sign in
+performs. Until it lands, the roster is unmigrated, and a device signing in fresh
+can be served a forged collection key for reading. That key opens nothing the
+manifest lists, so the device sees a refusal rather than wrong data, and the
+rotation replaces the key. The server refuses writes in the meantime. Sign in
+from a device you already use and finish the migration promptly.
 
 ## Transport, and who the certificate authority is
 
@@ -257,8 +279,9 @@ Things Sealbook does not and cannot defend against:
   people who use that client. Host the web client apart from the server, or accept
   that a compromised host compromises web users. The native clients and the
   extension are not served this way.
-- **Losing both your password and your phrase.** There is no third path. The
-  server cannot help; it has no form of your key that it can open.
+- **Losing every enrolled device and your phrase.** There is no third path. The
+  server cannot help; it has no form of your key that it can open, and the
+  password alone opens nothing.
 - **Traffic analysis.** See what the server necessarily knows, above.
 - **Denial of service.** Rate limits and quotas bound what one account can cost
   the server, but a determined attacker who can reach the port can make it

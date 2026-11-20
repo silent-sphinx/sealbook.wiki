@@ -20,7 +20,16 @@ allows, with no rate limit in the way. Each guess is made deliberately expensive
 to compute, which buys you a great deal if your password is long and buys you
 almost nothing if it is `summer2026`.
 
-So use a long password. A passphrase of several unrelated words is easier to
+What a guess can win is limited. The server holds no copy of your vault key
+under your password, so a correct guess from the database alone gives an attacker
+the means to impersonate your login, not to read your vault. A stolen device is
+the case that matters more: its stored record is sealed under a key your password
+derives, so a guessed password opens what that device had already synced.
+
+So use a long password. Sealbook clients check the strength when you register,
+recover or change your password, and refuse a weak one before anything is sent.
+That check lives in the client only: the server never sees your password, so it
+cannot enforce it, and a modified client could skip it. A passphrase of several unrelated words is easier to
 type on a phone than a short tangle of symbols and far harder to guess. This is
 the most load-bearing decision you make as a user of Sealbook.
 
@@ -29,8 +38,8 @@ the most load-bearing decision you make as a user of Sealbook.
 Any client can change your password from its settings. You need your current
 password to do it.
 
-Changing your password does not re-encrypt your vault and does not affect your
-devices. They carry on working.
+Changing your password does not re-encrypt your vault, re-wrap any key or affect
+your devices, because nothing is wrapped under it. They carry on working.
 
 In the CLI:
 
@@ -60,7 +69,8 @@ a second factor. Whoever has them can:
 - and read everything in your vault.
 
 The server keeps a copy of your vault key wrapped up so that those words, and
-only those words, can unwrap it. That is what makes them able to rescue you, and
+only those words, can unwrap it. (It keeps one wrap per enrolled device too,
+each openable only by that device.) That is what makes them able to rescue you, and
 it is exactly why they are dangerous.
 
 ### Where to keep it
@@ -117,6 +127,13 @@ this is not a disaster but it is unfinished. Sign in again. Your client picks up
 where it left off and prints the replacement phrase. Do not stop until you have
 words written down.
 
+Before the new vault is sent, the client shows the new phrase and asks you to type
+a few of its words back. This is so you cannot lose the only copy of a phrase you
+never wrote down. If you close the app at that point, nothing was sent and the old
+phrase and key still stand, and the account still owes the rotation. A recovery
+can also revoke other devices in the same step, which is worth doing if you lost
+the password because a device was stolen.
+
 ## Getting a fresh phrase on purpose
 
 If you think your phrase has been seen by someone, or you simply do not know
@@ -133,6 +150,14 @@ stop working.
 Replacing the words without rotating the key would be theatre: anyone who had
 seen the old phrase could still unwrap the key, because the key would not have
 changed.
+
+## Accounts made before v2
+
+An account created on an earlier release owes one rotation the first time you
+sign in on a v2 client, and the client says so and offers to do it straight away.
+It is the same rotation as above: a new vault key, a new phrase to write down, and
+the choice to revoke other devices in the same step. Writes are refused until it is
+done. After it, the account looks the same as a new one.
 
 ## Staying signed in
 
@@ -151,7 +176,8 @@ one of these is refused, sign in again and retry. That is the whole fix.
 ## If you have lost both
 
 If you have no working device and no recovery phrase, your data cannot be
-recovered. Not by you, not by whoever runs the server, not by anyone.
+recovered, and knowing the password does not change that, because no key is
+wrapped under it. Not by you, not by whoever runs the server, not by anyone.
 
 The server holds only a copy of your vault key wrapped to secrets it does not
 have. There is no master key, no reset, and no support channel that can change

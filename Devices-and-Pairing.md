@@ -62,7 +62,10 @@ A pairing attempt lasts **three minutes**. If you run out of time, nothing is
 harmed: start again on the new device for a fresh code.
 
 Once approved, the new device asks for your password once to finish, and you can
-sign in on it from then on.
+sign in on it from then on. The approval carries a sealed pin of the approving
+device's view of the vault: the roster sequence, the manifest sequence and a
+transcript. The new device starts from that pin, so it refuses a server that
+shows it anything older.
 
 ## Pairing with the CLI
 
@@ -134,6 +137,10 @@ With the CLI:
 sealbook devices revoke --device-id <uuid>
 ```
 
+Repeat `--device-id` to revoke several devices in one rotation. The web client
+and the Android app let you tick several, or revoke every other device at once,
+which is the quick answer to "I do not know which of these is mine".
+
 ### What revoking actually does
 
 Removing a device from the list on its own would achieve very little, because
@@ -142,6 +149,8 @@ that device already holds the key to your vault. So revoking does more:
 1. A brand new vault key is made.
 2. Everything in your vault is re-encrypted under it.
 3. A new recovery phrase is issued, because the old one unwrapped the old key.
+   You are shown it and asked to type back a few of its words before anything
+   is sent, so a rotation you abandon at that point changes nothing.
 
 The practical results are worth knowing in advance:
 

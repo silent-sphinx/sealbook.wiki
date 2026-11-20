@@ -53,7 +53,7 @@ flowchart LR
 The server only ever sees one content type,
 `application/vnd.sealbook.sealed`, so it cannot tell a contact from a note or
 learn what kind of object was deleted. It also sees a coarse `padded_size`
-(rounded to a power of two) and revision numbers, and nothing else about a
+(rounded to a power of two, or for an attachment padded with Padmé) and revision numbers, and nothing else about a
 payload.
 
 ## The key hierarchy
@@ -62,8 +62,8 @@ One **collection key** encrypts every object in a vault. Nobody signs in with
 it; instead it is wrapped separately for each party that is allowed to reach it,
 and each party unwraps its own copy. The device wraps use X-Wing, a
 hybrid post-quantum HPKE. The phrase wrap is symmetric: HKDF from the phrase's
-256 bits of entropy, then XChaCha20-Poly1305. The recovery wrap is sealed under a
-key the password derives through Argon2id.
+256 bits of entropy, then XChaCha20-Poly1305. No wrap is sealed under the
+password, so the server holds nothing a password guess could open.
 
 ```mermaid
 flowchart TD
@@ -71,23 +71,21 @@ flowchart TD
 
     ck --> dw["Device wrap<br/>X-Wing HPKE"]
     ck --> pw["Phrase wrap<br/>HKDF + XChaCha20-Poly1305"]
-    ck --> rw["Recovery wrap<br/>password KEK"]
 
     dw --> dsk["Device HPKE secret<br/>(never leaves the device)"]
     pw --> pk["Phrase key from<br/>24 words"]
-    rw --> kek["Argon2id KEK<br/>from password + salt"]
 
     dsk --> use1["Everyday use on an<br/>enrolled device"]
     pk --> use2["Add a device /<br/>recover without password"]
-    kek --> use3["Change password with<br/>no re-encryption"]
 
     classDef key fill:#0d47a115,stroke:#1565c0;
     class ck key
 ```
 
-The three paths exist because they fail independently. Lose the password and the
-recovery words still reach the key; lose a device and the others still hold their
-own wraps. See [Recovery and passwords](Recovery-and-Passwords) for why the
+The two paths exist because they fail independently. Lose a device and the
+others still hold their own wraps; lose every device and the recovery words still
+reach the key. Changing the password re-wraps nothing, because no wrap depends on
+it. See [Recovery and passwords](Recovery-and-Passwords) for why the
 password alone can never add a device.
 
 ## Sealing an object
@@ -177,11 +175,11 @@ flowchart TD
     sync -->|in the log| inc["Incremental page<br/>(follow has_more)"]
     sync -->|too old| resync["Snapshot walk<br/>(replace local state)"]
 
-    rotate["POST /rotate"]
+    rotate["POST /v2/.../rotate"]
     rotate --> newkey["New collection key + epoch"]
     newkey --> rewrap["Re-wrap for each<br/>remaining device + new phrase"]
     newkey --> reenc["Re-encrypt every object"]
-    rotate --> reason["Triggered by: revoke a device,<br/>change the phrase, finish a recovery"]
+    rotate --> reason["Triggered by: revoke devices,<br/>change the phrase, finish a recovery,<br/>migrate an account to v2"]
 
     classDef r fill:#e6511012,stroke:#ef6c00;
     class rotate,newkey r

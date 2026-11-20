@@ -12,12 +12,12 @@ response, and the host only moves bytes.
 flowchart LR
     subgraph small["Small body, short timeout"]
         h["GET /health/crypto"]
-        reg["POST /v1/opaque/register/{start,finish}"]
-        login["POST /v1/opaque/login/{challenge,start,finish}"]
-        rd["GET /v1/collections/{id}/changes<br/>GET …/keys<br/>GET …/manifest<br/>GET …/manifest/buckets<br/>GET …/roster"]
-        pair["POST /v1/pair/join<br/>GET /v1/pair/{id}<br/>POST /v1/pair/{id}/{respond,confirm,approve,cancel}"]
-        rec["POST /v1/recover/{start,finish}"]
-        acct["POST /v1/account/challenge<br/>POST /v1/account/username<br/>POST /v1/account/password/start<br/>POST /v1/account/password<br/>DELETE /v1/account<br/>DELETE /v1/session"]
+        reg["POST /v2/opaque/register/{start,finish}"]
+        login["POST /v2/opaque/login/{challenge,start,finish}"]
+        rd["GET /v2/collections/{id}/changes<br/>GET …/keys<br/>GET …/manifest<br/>GET …/manifest/buckets<br/>GET …/roster"]
+        pair["POST /v2/pair/join<br/>GET /v2/pair/{id}<br/>POST /v2/pair/{id}/{respond,confirm,approve,cancel}"]
+        rec["POST /v2/recover/{start,finish}"]
+        acct["POST /v2/account/challenge<br/>POST /v2/account/username<br/>POST /v2/account/password/start<br/>POST /v2/account/password<br/>DELETE /v2/account<br/>DELETE /v2/session"]
     end
     subgraph obj["Object body limit"]
         put["PUT …/objects<br/>PUT …/objects/batch"]
@@ -40,7 +40,6 @@ flowchart TD
     ck["Collection key (epoch N)"]
     ck --> dw["Wrap per device<br/>kind device, X-Wing HPKE"]
     ck --> pw["Phrase wrap<br/>kind phrase, HKDF + XChaCha20-Poly1305"]
-    ck --> rw["Recovery wrap<br/>sealed under Argon2id(password, kdf_salt)"]
 
     roster["Roster seq S, epoch N<br/>devices + phrase verification keys"]
     roster -->|"signed by a member of S-1<br/>(or the phrase key)"| sig["ML-DSA-65 + Ed25519"]
@@ -62,8 +61,8 @@ sequenceDiagram
     Note over D: Generate device keys, collection id,<br/>collection key, 24-word phrase
     D->>S: register/start { username, OPAQUE request }
     S-->>D: { OPAQUE response }
-    Note over D: Build OPAQUE upload. Wrap the key for<br/>device, phrase and recovery (password KEK).<br/>Sign genesis roster (self only) and the<br/>manifest of the empty collection.
-    D->>S: register/finish { upload, device, enrollment_signature,<br/>key_wraps, kdf_salt, phrase_recovery, roster, manifest, collection_id }
+    Note over D: Build OPAQUE upload. Wrap the key for<br/>the device and the phrase.<br/>Sign genesis roster (self only) and the<br/>manifest of the empty collection.
+    D->>S: register/finish { upload, device, enrollment_signature,<br/>key_wraps, phrase_recovery, roster, manifest, collection_id }
     S-->>D: { account_id, collection_id }
     Note over D: Check the echoed collection is the one<br/>the genesis roster was signed over
 ```
@@ -88,12 +87,19 @@ sequenceDiagram
     D->>S: login/start { challenge, device_signature, OPAQUE KE1 }
     S-->>D: { login_id, OPAQUE KE2 }
     D->>S: login/finish { login_id, KE3, device_signature }
-    S-->>D: { session_token, account_id, collection_id,<br/>key_epoch, key_wraps, kdf_salt, recovery_pending }
+    S-->>D: { session_token, account_id, collection_id,<br/>key_epoch, key_wraps, rotation_owed? }
     Note over D: Open own device wrap, then verify<br/>the roster from the pin
-    alt recovery_pending
-        Note over D: Must rotate before any write
+    alt rotation_owed
+        Note over D: recovery or upgrade:<br/>must rotate before any write
     end
 ```
+
+`rotation_owed` is `recovery` after a recovery that has not yet rotated, and
+`upgrade` for an account made before v2 whose migration rotation has not landed.
+The server answers every write with 409 while one is owed, and a client refuses
+to write until it has rotated. A device whose roster is not yet a migrated one
+owes the rotation whatever the server says, so a server cannot talk a client out
+of it.
 
 ## Pairing a device
 
@@ -131,7 +137,7 @@ sequenceDiagram
     A->>S: pair/{nameplate}/approve { wrap, grant, roster + new device, sealed pin }
     J->>S: GET pair/{pair_id}
     S-->>J: ready { sealed pin }
-    Note over J: Open the pin of the roster A signed and trust<br/>from it. Sign in with the password.
+    Note over J: Open the pin (roster seq, manifest seq,<br/>transcript) and trust from it. Sign in with the password.
 ```
 
 The two runs only produce the same key if both devices hold the same secret
@@ -150,7 +156,9 @@ username has an account.
 ## Recovery
 
 Recovery replaces a lost password and enrolls the recovering device, then forces
-a rotation so the phrase just typed stops working.
+a rotation so the phrase just typed stops working. The recovering device is
+shown a roster and manifest nothing yet vouches for, which is why the rotation
+signs fresh ones and the user confirms the new phrase before anything is posted.
 
 ```mermaid
 sequenceDiagram
@@ -161,11 +169,11 @@ sequenceDiagram
     S-->>D: { recovery_id, phrase wrap, roster, collection_id,<br/>OPAQUE response, challenge }
     Note over S: No match, or a proof that does not verify,<br/>returns a decoy of the same shape
     Note over D: Open phrase wrap, check the roster<br/>with the collection key it holds
-    D->>S: recover/finish { new device, enrollment_signature,<br/>OPAQUE upload, new recovery wrap + kdf_salt,<br/>roster + this device (phrase-signed),<br/>wrap for this device, phrase_proof }
+    D->>S: recover/finish { new device, enrollment_signature,<br/>OPAQUE upload, roster + this device<br/>(phrase-signed), wrap for this device,<br/>phrase_proof }
     S-->>D: { account_id, collection_id }
     D->>S: Sign in
-    S-->>D: recovery_pending = true
-    D->>S: POST rotate (new key, new phrase)
+    S-->>D: rotation_owed = recovery
+    D->>S: POST rotate (new key, new phrase,<br/>revoke_device_ids)
 ```
 
 The OPAQUE response in `recover/start` is evaluated under the OPRF key the
@@ -190,8 +198,8 @@ sequenceDiagram
     else change password
         D->>S: account/password/start { OPAQUE registration request }
         S-->>D: { password_change_id, OPAQUE response, challenge }
-        Note over D: Re-seal the recovery wrap under<br/>the new password KEK. No re-encryption.
-        D->>S: account/password { upload, kdf_salt, recovery wrap, challenge, signature }
+        Note over D: Nothing is re-wrapped or re-encrypted:<br/>no wrap depends on the password.
+        D->>S: account/password { upload, challenge, signature }
     end
 ```
 
@@ -254,7 +262,8 @@ cache rather than merging.
 ## Rotation
 
 The only write that touches every row, and the only way to revoke access.
-Triggered by revoking a device, changing the phrase, or finishing a recovery.
+Triggered by revoking devices, changing the phrase, finishing a recovery, or
+the migration every pre-v2 account owes once.
 
 ```mermaid
 sequenceDiagram
@@ -263,10 +272,24 @@ sequenceDiagram
     D->>S: Full verified read (walk + manifest)
     D->>S: GET roster
     Note over D: Plan: rows to re-seal and their revisions,<br/>tombstones kept, tombstones under the floor<br/>retired, devices that keep access.<br/>Refuse if any row cannot be re-sealed.
-    Note over D: New key, epoch + 1, new phrase.<br/>Wrap for remaining devices, recovery, phrase.<br/>Roster at new epoch, new manifest.
-    D->>S: rotate { key_epoch, key_wraps, objects, manifest, roster,<br/>phrase_recovery, kdf_salt, rotation_signature,<br/>revoke_device_id?, drop_tombstones }
+    Note over D: New key, epoch + 1, new phrase.<br/>Wrap for remaining devices and the phrase.<br/>Roster at new epoch, new manifest.
+    D->>S: rotate { key_epoch, key_wraps, objects, manifest, roster,<br/>phrase_recovery, rotation_signature,<br/>revoke_device_ids, drop_tombstones }
     S-->>D: { key_epoch, latest_revision }
 ```
+
+`revoke_device_ids` lists any number of devices, strictly ascending, so one
+rotation can revoke several. The new phrase is shown and checked by the user
+before the request is sent, and abandoning at that point posts nothing.
+
+### The migration
+
+An account made on protocol v1 owes a rotation of kind `upgrade`. The first v2
+client to sign in performs it, and the user can revoke other devices in the same
+step. Besides what any rotation does, it re-seals every object into payload
+schema 1.1 (see [Protocol versions and upgrades](Protocol-Versions-and-Upgrades)),
+leaves nothing wrapped under the password (the server dropped those wraps and salts at upgrade), and signs a roster
+that marks the account migrated. Nothing else changes for the user: the same
+devices, the same password, a new phrase.
 
 A rotation refuses on a row it cannot re-seal, where an ordinary read counts it
 and carries on: re-sealing a vault without it would delete it.
@@ -281,19 +304,19 @@ touches a chunk and the change feed never pulls one.
 sequenceDiagram
     participant D as Device (Core)
     participant S as Server
-    Note over D: Plan chunks of 4 MiB (max 200 MiB).<br/>Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
-    D->>S: POST /v1/attachments/challenge
+    Note over D: Plan chunks of 4 MiB (max 200 MiB), the<br/>last one zero-padded (Padmé) to its<br/>padded size. Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
+    D->>S: POST /v2/attachments/challenge
     D->>S: POST attachments { attachment_id, chunk_count, chunk_size, total_plaintext_size, auth }
     Note over S: Reserve quota or refuse now.<br/>Re-declaring a pending id resumes.
     loop each chunk
         D->>S: PUT …/chunks/{i}, nonce in x-sealbook-nonce
     end
-    D->>S: POST /v1/attachments/challenge
+    D->>S: POST /v2/attachments/challenge
     D->>S: POST …/commit { auth }
     D->>S: Write the note or card holding adk + contentHash
     Note over D: Later, on read
     D->>S: GET …/chunks/{i}
-    Note over D: Roll per-chunk SHA-256 with the count.<br/>Must equal contentHash or the download is refused.
+    Note over D: Roll per-chunk SHA-256 with the count.<br/>Must equal contentHash or the download is refused,<br/>then truncate to the real byte size.
 ```
 
 Create, commit and delete each carry a device signature (`auth`) over a fresh

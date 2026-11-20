@@ -4,20 +4,55 @@ Sealbook declares four versions, and they move independently. This page is for
 anyone running a server alongside clients they did not update at the same moment,
 and for anyone changing the protocol later.
 
-Everything is currently at version 1.
+The wire protocol is at version 2, the payload schema at 1.1 and the server
+database at 3. The envelope is still at 1.
 
 ## What is versioned
 
 | What | Where it lives | Current |
 | --- | --- | --- |
-| Wire protocol | Reported by `GET /health/crypto`, checked by every client | `sealbook-v1` |
+| Wire protocol | Reported by `GET /health/crypto`, checked by every client | `sealbook-v2` |
 | Sealed envelope | The first byte of every object's decrypted plaintext | `1` |
-| Payload schema | The `version` field inside each object's JSON | `1.0` |
-| Server database | SQLite's `user_version` header | `1` |
+| Payload schema | The `version` field inside each object's JSON | `1.1` |
+| Server database | SQLite's `user_version` header | `3` |
 
 They are separate on purpose. The envelope framing can change without the HTTP
 routes changing; a payload can gain a field without either. A reader needs to
 know which of the four it is looking at, so each says so in its own place.
+
+## Moving from v1 to v2
+
+Version 2 is a clean break, not a negotiation. A server speaks one wire protocol,
+`SUPPORTED_PROTOCOL_VERSIONS` has a single entry, and the routes moved from `/v1`
+to `/v2`. `/health` and `/health/crypto` stay unprefixed, so a v1 client still
+reaches the preflight and prints a message naming both versions. Any other
+`/v1` request gets a structured "protocol retired" error rather than a 404.
+
+Update the server first, then the clients. On first start a v2 server migrates its
+database from schema 2 to 3 in one transaction: it drops every password wrap and
+salt the old protocol stored, and marks every account as owing one rotation. Take
+a backup before you start it, because the migration is one way.
+
+The rotation is what moves each account's data forward. The first v2 client to
+sign in does it, and it:
+
+- creates a new collection key and a new phrase, and re-wraps for the devices you
+  keep (see [Recovery and passwords](Recovery-and-Passwords)),
+- re-seals every object, upgrading its payload from schema 1.0 to 1.1 as it goes,
+- and signs a roster marked migrated, which is how a client knows an account is
+  done.
+
+Until then, writes are refused. A client that meets an unmigrated roster owes the
+rotation whatever the server says.
+
+Payload schema 1.1 adds the `createdAt` and `updatedAt` stamps clients now write,
+fills in fields that older writers left implicit (for example an event's
+`calendarId`), and normalises a few shapes. Timestamps are never invented: an
+object upgraded from 1.0 has none until it is next edited. A Card is the one
+exception to "the schema version lives in `version`": RFC 9553 defines `version`
+on a Card as the JSContact version, which stays `1.0`, so a Card carries its
+Sealbook schema version in `sealbook:version`. A reader falls back to `version`
+for a Card written before that key existed.
 
 ## Version mismatches, and what you will see
 
@@ -86,7 +121,8 @@ Each version has one bump procedure.
 
 **Wire protocol.** Add the old string to `SUPPORTED_PROTOCOL_VERSIONS` for as
 long as older clients should keep working, and mount the new routes under their
-own `/vN` prefix beside the existing ones. Both live in
+own `/vN` prefix beside the existing ones. A prefix that is no longer mounted
+answers with the structured "protocol retired" error. Both live in
 `crates/sealbook-protocol/src/version.rs`. `schema/wire.json` describes one
 protocol, so regenerate it, and the web's `wire.gen.ts`, with the bump.
 
