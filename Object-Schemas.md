@@ -71,6 +71,7 @@ flowchart TD
     bc["BookmarkCollection<br/>default …0005"] --> bm["Bookmark"]
     tl["TaskList<br/>default …0006"] --> task["Task"]
 
+    nb -->|parentId| nb
     note -->|parentId| note
     bc -->|parentId| bc
     tl -->|parentId| tl
@@ -241,9 +242,9 @@ when true) and `trashedAt`. Beyond that:
 
 | Type | Also |
 | --- | --- |
-| `AddressBook`, `Notebook` | |
+| `AddressBook` | |
 | `Calendar` | `favorite` (only when true) |
-| `BookmarkCollection`, `TaskList` | `parentId` |
+| `Notebook`, `BookmarkCollection`, `TaskList` | `parentId` |
 
 ### AccountSettings
 
