@@ -8,7 +8,7 @@ server repository, generated from the Rust and checked in:
 | --- | --- | --- | --- |
 | `crates/sealbook-protocol/schema/wire.json` | `urn:sealbook:schema:wire` | Every request and response body of `sealbook-v2` | The wire structs, through `schemars` |
 | `crates/sealbook-protocol/schema/payloads.json` | `urn:sealbook:schema:payloads` | The plaintext of each content type | The owned-key lists in `sealbook-core` |
-| `crates/sealbook-protocol/schema/files.json` | `urn:sealbook:schema:files` | The account, notes and tasks export files | `sealbook-core` |
+| `crates/sealbook-protocol/schema/files.json` | `urn:sealbook:schema:files` | The account, notes, tasks and bookmarks export files | `sealbook-core` |
 
 Where this page and a bundle disagree, the bundle is right. For the requests
 themselves see [Protocol flows](Protocol-Flows).
@@ -234,8 +234,6 @@ written back exactly as stored.**
 
 ### Containers
 
-| Type | Keys |
-| --- | --- |
 Every container carries `name`\*, `createdAt`\* and `updatedAt`\*, and may carry
 `color` (an accent key or CSS), `archived` and `hideFromAll` (each written only
 when true) and `trashedAt`. Beyond that:
@@ -303,6 +301,9 @@ flowchart TD
 
     te["TasksExport<br/>@type SealbookTasksExport, version 1.1"] --> tls["lists[] { id, name, color, parentId }"]
     te --> tks["tasks[] stored Task keys +<br/>id, listName, parentId in this file"]
+
+    be["BookmarksExport<br/>@type SealbookBookmarksExport, version 1.1"] --> bms["bookmarks[] { url, title, notes, tags,<br/>collectionId, collectionName,<br/>createdAt, updatedAt }"]
+    be --> bcs["collections[] { id, name, parentId, color }"]
 ```
 
 - **Account export** is the restore format. Keys are sorted, so an unchanged

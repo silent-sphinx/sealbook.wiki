@@ -22,7 +22,8 @@ stores ciphertext.
 
 ## Using Sealbook
 
-- [Clients](Clients) covers the web client, the Android app and the CLI: what
+- [Clients](Clients) covers the web client, the Android app, the Firefox
+  extension and the CLI: what
   each one can do, and how to point it at your server.
 - [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks)
   covers what you can store, how it is organised, and how to import and export

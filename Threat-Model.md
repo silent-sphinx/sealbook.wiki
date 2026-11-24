@@ -18,8 +18,9 @@ collection key, because the server holds no such copy.
 Objects are encrypted on the device before they are sent. The collection key
 that opens them is never uploaded in usable form.
 
-- **Contents.** Contacts, calendar events, notes, bookmarks and the address
-  books, calendars, notebooks and collections holding them are sealed with
+- **Contents.** Contacts, calendar events, notes, bookmarks, tasks and the
+  address books, calendars, notebooks, collections and task lists holding them
+  are sealed with
   XChaCha20-Poly1305 under a per-collection key. A bookmark's address is part of
   its payload, so the server does not learn which sites you save.
 - **What kind of thing each object is.** Every row is stored under one content
@@ -128,8 +129,10 @@ or a device can attack it offline** in both. Argon2id makes each guess expensive
 but a guessable password is guessable:
 
 - the OPAQUE record the server stores for your account, and
-- a device's at-rest record, which is sealed under a key derived from the
-  password.
+- on the web client and the Firefox extension, the device's at-rest record,
+  which is sealed under a key derived from the password. The Android app keeps
+  its record under a key in the Android keystore, and the CLI under one in the
+  operating system's keychain, so neither depends on the password.
 
 Use a long password. The strength rule (a zxcvbn score of at least 3) is enforced
 by the client only. The server never sees the password, so it cannot check it, and

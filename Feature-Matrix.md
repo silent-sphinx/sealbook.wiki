@@ -20,7 +20,7 @@ rewriting them.
 | Notes and notebooks | Yes | Yes | Yes | No | Firefox is a one-button bookmark saver |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page | Firefox saves into a collection and leaves the rest to the other clients |
 | Tasks and task lists | Yes | Yes | Yes, bar setting "nth weekday" repeats | No | All three call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The CLI can read and keep an "nth weekday" rule but not set one. Firefox has no tasks |
-| Search across the vault | Yes | Yes | Yes | No | One index in core ranks notes, tasks, bookmarks, events and contacts the same way on each. The CLI leaves out what the web's search leaves out: finished tasks, archived items, bookmarks kept out of "All" and any feature switched off. Firefox has no search |
+| Search across the vault | Yes | Yes | Yes | No | One index in core ranks notes, tasks, bookmarks, events and contacts the same way on each. The CLI leaves out what the web's search leaves out: finished tasks, archived items and the contents of archived containers, the trash, and any feature switched off. Hidden containers stay searchable. Firefox has no search |
 | Attachments (contact files, note photos) | Yes | Yes | Yes, bar previews | No | Chunking, sealing and the hash check are core's. The CLI puts the `![name](attachment:id)` line in a note's body when it adds a photo, because the web drops a photo its note does not show. It records no thumbnail or image size. Firefox has no attachments |
 | Clean up orphaned attachments | Yes | Yes | Yes | No | `attach sweep`, with `--dry-run`. The same core rule, including the grace period for uploads in progress |
 | Switch features on and off | Yes | Yes | Yes, bar display preferences | No | `settings feature` uses the same rule: the last feature on stays on, and flags a newer app wrote are kept. The CLI shows contact mode and accent but does not change them. A command for a feature that is off warns and still runs |
@@ -32,7 +32,7 @@ rewriting them.
 | --- | --- | --- | --- | --- | --- |
 | Sign in and create an account | Yes | Yes | Yes | No | Firefox only pairs |
 | Pair a new device | Yes | Yes | Yes | Yes | One core pairing flow on every client |
-| Approve a pairing | Yes | Yes | Yes | No | Web retypes the other device's code. Android shows the code and the user compares it and taps Approve. Both end in the same core check. Firefox only pairs itself |
+| Approve a pairing | Yes | Yes | Yes | No | Each takes the new device's eight-word code, typed or scanned from its QR code (`pair --code` on the CLI), shows what the device says it is and asks before approving. All run the same core pairing. Firefox only pairs itself |
 | Recover with the phrase | Yes | Yes | Yes | No | Firefox only pairs |
 | Rotate the vault key and revoke a device | Yes | Yes | Yes | No | Firefox only pairs |
 | Change the account name | Yes | Yes | Yes | No | All ask for the password and sign in with it first. Firefox only pairs |
@@ -47,8 +47,8 @@ rewriting them.
 | Calendars (`.ics`) | Yes | Yes | Yes (import and export) | No | Firefox has no calendars |
 | Notes | Yes | Yes | Yes (import and export) | No | Firefox has no notes |
 | Tasks | Yes | Yes | Yes (import and export) | No | One task file, read and written by core. Firefox has no tasks |
-| Bookmarks (Sealbook JSON) | Yes | No | Yes (import and export) | No | One file format, now written by core. The web still uses its own copy until it switches to core's, and Android has no screen for it. Firefox has no bookmark files |
-| Bookmarks (browser HTML) | No | No | Yes (import and export) | No | The Netscape file Firefox, Chrome, Safari and Edge export. Core reads and writes it and the bindings expose it, but only the CLI has a command so far |
+| Bookmarks (Sealbook JSON) | Yes | Yes | Yes (import and export) | No | Every client imports through core. The web and Android still write the export with their own copy of the format until they switch to core's. Firefox has no bookmark files |
+| Bookmarks (browser HTML) | Import | Import | Yes (import and export) | No | The Netscape file Firefox, Chrome, Safari and Edge export. Core reads and writes it and plans how its folders become collections, so the folder options are the same everywhere. Only the CLI exports it so far |
 | Whole-account export | Yes | Yes | Yes | No | Firefox only pairs |
 | Restore a whole-account export | Yes | Yes | Yes | No | Each keeps an item already in the vault unless asked to replace it, and writes in the batches core sizes. Firefox only pairs |
 

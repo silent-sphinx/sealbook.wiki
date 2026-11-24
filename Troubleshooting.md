@@ -76,17 +76,19 @@ checking. The first connection is the one an interceptor would want.
 ### On Android
 
 ```text
-SSLHandshakeException: java.security.cert.CertPathValidatorException:
-Trust anchor for certification path not found.
+Can't verify the server's certificate (... Trust anchor for certification path
+not found.). Check the CA certificate in the server settings.
 ```
 
 The phone does not trust the server's certificate. That message means the
 certificate is wrong or unknown, not that the handshake is unsupported.
 
-Release builds of the app trust only the certificates the phone already trusts,
-so a self-signed Sealbook certificate will never work with one. For a phone you
-actually carry, get a certificate from a public CA or from Tailscale. Debug
-builds can be given one extra certificate, which the app's README covers.
+The app trusts what the phone already trusts, plus a certificate you add. Open
+the server settings from the login screen and use **Add CA certificate** to add
+your server's self-signed certificate, or your own CA's, after comparing its
+fingerprint with the one the server logs. If the server's certificate was
+regenerated, add the new one. A certificate from a public CA, or from Tailscale,
+needs none of this.
 
 ### In the CLI
 
@@ -136,7 +138,8 @@ See [Devices and pairing](Devices-and-Pairing).
 
 ### `rate limited`
 
-Too many attempts from your address in a short time. Wait, then try again.
+Too many attempts from your address, or on your account name, in a short time.
+Wait, then try again.
 
 If you are behind a proxy and everyone shares one apparent address, the server
 needs `SEALBOOK_TRUSTED_PROXIES` set so it can see who is actually who. If you
@@ -149,16 +152,17 @@ are scripting, slow the script down.
 A pairing attempt lasts three minutes. Nothing is harmed. Start again on the new
 device for a fresh code.
 
-### `pair confirmation`
+### `That code doesn't match the new device`
 
-The confirmation code you typed did not match the one the other device showed.
-Usually a typo, so try again. Spaces and capitalisation are ignored, so those
-are not the problem.
+The code entered on the device you already have is not the one the new device
+showed. Usually a typo. A code is good for one attempt, so start again on the
+new device for a fresh code. You only need the first four letters of each word,
+and scanning the QR code avoids typing altogether.
 
 If it keeps happening with a code you are certain you copied correctly, stop
-pairing. That mismatch is the signal that something is interfering with the
-connection between your devices and the server, which is the one thing the code
-exists to catch.
+pairing. A mismatch is also what you see when something has swapped the new
+device's keys on the way between the two devices, which is the one thing the
+code exists to catch.
 
 ### I have 16 devices
 
@@ -168,7 +172,7 @@ so have a pen ready. See [Devices and pairing](Devices-and-Pairing).
 
 ## Using a client
 
-### `set SEALBOOK_PASSWORD to unwrap the collection key`
+### `set SEALBOOK_PASSWORD to sign in`
 
 The CLI's data commands take your password from the environment rather than
 prompting:
@@ -188,8 +192,9 @@ whoever runs it.
 
 ### A write was refused and mentions a rotation
 
-Your account owes a key rotation, which happens after a recovery or a device
-revocation that did not finish. The server holds writes until it is done.
+Your account owes a key rotation: after a recovery, until the rotation that
+replaces your phrase has landed, or once for an account made before protocol v2.
+The server holds writes until it is done.
 
 Sign in again. Your client picks the rotation up, completes it, and prints the
 replacement recovery phrase. Write it down.
@@ -216,17 +221,6 @@ This is not a transient network error and retrying will not clear it. Either
 the server's data has been damaged, for instance by a restore from a bad backup,
 or something is interfering with it. If the server is yours, check its logs and
 restore from a backup you have verified. Do not dismiss it as a glitch.
-
-### The CLI deleted fields from my contact or note
-
-`contacts update` and `notes update` rebuild the record from the flags you
-passed, so anything the CLI has no flag for is removed. Phone numbers,
-addresses, birthdays, photos, richer profile sections, a note's place in its
-tree and its pinned status all go.
-
-This cannot be undone from the client. Restore from an export if you have one,
-and edit those records in the web client from now on. See
-[Editing with the CLI](Contacts-Calendars-Notes-and-Bookmarks#editing-with-the-cli).
 
 ### An imported repeating event lost its repeat
 

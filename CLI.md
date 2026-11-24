@@ -4,12 +4,11 @@
 [sealbook](https://github.com/silent-sphinx/sealbook) repository alongside the
 server.
 
-It is good at creating things, listing them and reading them, which makes it
-useful for scripting and for checking what is really in your vault. It is a
-thinner tool than the web client, and there are two places where that matters:
-it cannot make a repeating calendar event itself, only import one, and editing a
-contact or a note with it can throw away fields it does not know about. Both are
-covered below.
+It covers every kind of item, which makes it useful for scripting and for
+checking what is really in your vault. It is terser than the web client: it
+cannot make a repeating calendar event itself, only import one, and it has no
+flags for a contact's social accounts, photo or most dates. An edit keeps
+whatever it has no flag for, as stored.
 
 ## Running it
 
@@ -64,12 +63,12 @@ of them looks like a bug when you first meet it.
 **Account commands prompt you.** `register`, `login`, `pair`, `phrase`,
 `account` and `devices` ask for your password on the terminal and do not echo it.
 
-**Data commands do not prompt.** `contacts`, `book`, `calendar`, `notes` and
-`notebook` require the password in the environment, and stop with this if it is
-missing:
+**Data commands do not prompt.** Every other command, from `contacts` and
+`tasks` to `search`, `export` and `import`, signs in with the password from the
+environment, and stops with this if it is missing:
 
 ```text
-set SEALBOOK_PASSWORD to unwrap the collection key
+set SEALBOOK_PASSWORD to sign in
 ```
 
 So for interactive use, set it once for the shell session:
@@ -191,9 +190,9 @@ be undone. It asks you to type the account name back and then for the password;
 there is no `--yes`. Afterwards this machine's state file and its keychain entry
 are removed.
 
-The server allows five logins a minute per account, and each of these commands
-signs in twice, so a script that runs several in a row will be told it is rate
-limited.
+Each of these commands signs in once. The server allows 30 sign-ins per
+account name, and 10 account changes per account, in any five minutes, so a
+script that runs many in a row can be told it is rate limited.
 
 ## Contacts
 
@@ -251,6 +250,15 @@ and has a `--clear-` form (`--clear-phones`, `--clear-work`, `--clear-nickname`,
 `--clear-anniversary`). `--phone` is a bare number or
 `value=+44 20 7946 0000;kind=work` and can repeat. `--org` and `--title` set the
 card's first job entry. `--anniversary` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`.
+
+`--address` adds a postal address as `key=value` pairs split by `;`, with the
+keys `kind`, `street1`, `street2`, `city`, `region`, `postcode` and `country`, and
+can repeat. On `update`, giving it replaces the card's addresses, leaving it out
+keeps them, and `--clear-addresses` removes them:
+
+```bash
+sealbook contacts update --id <uuid> --name "Ada Lovelace" --address "kind=home;street1=12 St James's Square;city=London;country=GB"
+```
 
 ```bash
 sealbook contacts update --id <uuid> --name "Ada Lovelace" --phone "+44 20 7946 0000" --org "Analytical Engines" --title Founder
@@ -604,9 +612,11 @@ one in a tag or address, which ranks before one in the body. Each hit prints its
 kind, id and title, with the notebook, list or collection in brackets and, for a
 body hit, the text around it. `--limit` is per kind and defaults to 5.
 
-It searches what the web's search palette does: finished tasks, archived
-contacts and address books, archived calendars, bookmarks in a collection kept
-out of "All Bookmarks", and any feature you have switched off are left out.
+It searches what the web's search palette does. Finished tasks, archived
+contacts, and anything in an archived address book, calendar, notebook, task
+list or collection are left out, as are the trash and any feature you have
+switched off. A container hidden from the overviews still has its contents
+searched.
 
 ## Attachments
 
@@ -632,6 +642,7 @@ and refuses a file that does not match.
   That line is how a note shows a photo, and the web removes a photo whose line
   is gone. `rm` takes the line out again. A file that is not an image is
   refused for a note; put it on a contact.
+- **`add --name`** stores the file under a name other than its own.
 - **`get` without `--out`** writes the attachment's name in the current
   directory and refuses to replace a file that is already there.
 - **`rm`** updates the note or contact first and deletes the stored file after,

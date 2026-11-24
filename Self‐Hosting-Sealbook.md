@@ -62,11 +62,11 @@ tailscale serve --service=svc:sealbook --tcp=443 tcp://127.0.0.1:8443
 ```
 
 Your clients now connect to `https://sealbook.your-tailnet.ts.net`.
-Visit Your clients now connect to `https://sealbook.your-tailnet.ts.net/health/crypto` to verify.
+Visit `https://sealbook.your-tailnet.ts.net/health/crypto` to verify.
 
 ## Renewing
 
-If you used `tailscale cert`, the certificate lasts 90 days, re-run steps 1 and 2 before it expires. A monthly cron entry is plenty and set its `-days` to whatever you're comfortable rotating on instead):
+A certificate from `tailscale cert` lasts 90 days, so re-run steps 1 and 2 before it expires. A monthly cron entry is plenty:
 
 ```
 0 4 1 * * tailscale cert --cert-file=<sealbook-data-directory>/tls/cert.pem --key-file=<sealbook-data-directory>/tls/key.pem <domain> && chown 10001:10001 <sealbook-data-directory>/tls/cert.pem <sealbook-data-directory>/tls/key.pem && chmod 600 <sealbook-data-directory>/tls/key.pem && docker restart sealbook

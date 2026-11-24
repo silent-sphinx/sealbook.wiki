@@ -73,11 +73,9 @@ This is optional, and the setup flow asks whether you want it when you first
 sign in. If you choose not to, contacts stay simple. You can change your mind
 later.
 
-Two things to know about these extra sections:
-
-- The CLI does not display them. They are not lost, they are just not shown.
-- **Editing such a contact with the CLI will delete them.** See
-  [Editing with the CLI](#editing-with-the-cli) below.
+The CLI prints the whole profile with `contacts show`, and can set how you met,
+interests and music. Editing a contact with the CLI keeps every section it has
+no flag for.
 
 ## Calendars and events
 
@@ -100,7 +98,8 @@ monthly by date or by position in the month such as the third Thursday, and
 yearly. You can set an interval, for example every two weeks, and either an end
 date or a number of occurrences.
 
-The CLI does not create repeating events.
+The CLI does not create repeating events. It keeps them when it imports or
+edits an event, and lists each occurrence in a date range.
 
 Sealbook stores a repeat rule as a short, explicit description rather than as
 the free-form rule string that calendar files use. The upside is that every
@@ -116,7 +115,7 @@ Notes are Markdown. Each has a title and a body, and lives in a notebook.
 
 Within a notebook, notes form a **tree**: a note can sit underneath another one,
 so you can keep a topic and its sub-topics together instead of in one long flat
-list.
+list. Notebooks nest too: a notebook can sit inside another one.
 
 The web client has a proper editor with the usual formatting, lists, links, code
 blocks and tables. Tables can have merged cells, background shading and set row
@@ -131,8 +130,8 @@ Notes are supported by the web client, the Android app and the CLI.
 A bookmark is a saved web address, with a title, your own notes about why you
 saved it, and tags.
 
-Bookmarks live in **collections**, and unlike notebooks, collections nest: a
-collection can sit inside another one, so you can keep "Work / Rust / Async"
+Bookmarks live in **collections**, and collections nest: a collection can sit
+inside another one, so you can keep "Work / Rust / Async"
 without inventing a naming scheme. Selecting a collection shows everything in it
 including the collections beneath it.
 
@@ -157,18 +156,18 @@ a priority, tags, and an optional repeat rule. A task can sit under another one
 as a subtask, as deep as you like.
 
 Tasks live in **task lists**, which nest the way bookmark collections do.
-Deleting a list moves its tasks and the lists inside it up one level, to the
-parent, or to the default list if there was no parent. Deleting a task keeps its
-subtasks and moves them up one level.
+Deleting a list moves it to the [trash](#the-trash) with its tasks and the lists
+inside it, and deleting a task takes its subtasks with it.
 
 Ticking off a **repeating task** does not mark it done. It stays open and moves
 to its next date, counted from the day it was first due, and any subtasks you
 had ticked are reopened, so a checklist starts fresh each time. A repeat that has
-run its course is marked done instead. Both clients offer an undo straight
-afterwards.
+run its course is marked done instead. The web client and the Android app offer
+an undo straight afterwards.
 
-Tasks are supported by the web client and the Android app. Both call the same
-code for what a tick, a move or a delete writes, so the two cannot disagree.
+Tasks are supported by the web client, the Android app and the CLI. All three
+call the same code for what a tick, a move or a delete writes, so they cannot
+disagree.
 
 ## Importing your existing data
 
@@ -181,10 +180,13 @@ The web client and the Android app both import:
 - **Notes** from Markdown, plain text, and its own JSON format.
 - **Tasks** from a Sealbook task file, or a JSON list of tasks, into one list
   you choose. Subtasks stay under their parents.
+- **Bookmarks** from the HTML file every major browser exports, or a Sealbook
+  bookmark file, with a choice of which of the browser's folders become
+  collections.
 
 The CLI imports the same files through the same code, with
-`sealbook contacts import`, `sealbook calendar import` and
-`sealbook notes import`.
+`sealbook contacts import`, `calendar import`, `notes import`, `tasks import`
+and `bookmarks import`.
 
 Import happens in your client. The file is read, encrypted, and uploaded. It is
 never sent anywhere in readable form.
@@ -201,6 +203,7 @@ From the web client you can export:
 - Calendars as `.ics`.
 - Notes as Markdown or JSON.
 - Tasks as a Sealbook task file, which the Android app exports too.
+- Bookmarks as a Sealbook bookmark file, which the Android app exports too.
 
 For contacts and notes, **JSON is the complete one.** vCard, CSV, `.ics` and
 Markdown are readable by other software, which also means they can only carry
@@ -216,24 +219,19 @@ data in it.
 
 ## Editing with the CLI
 
-One sharp edge worth knowing before it costs you anything.
-
-When the CLI edits a contact or a note, it rebuilds the record from the values
-you passed on the command line. Anything it has no flag for is not preserved, it
-is written away.
+When the CLI edits a contact, a note, an event, a task or a bookmark, it changes
+only what you passed on the command line and keeps everything else the record
+holds, including fields a newer client added. A flag you leave out keeps its
+value, and a field that can be removed has a `--clear-` form.
 
 ```bash
-# This contact now has a name, an email and nothing else.
-sealbook contacts update --id <uuid> --name "Ada Lovelace" --email ada@example.com
+# Changes the name. Phones, addresses, dates, photos and the profile stay.
+sealbook contacts update --id <uuid> --name "Ada Lovelace"
 ```
 
-If that contact had phone numbers, a postal address, a birthday, a photo or any
-of the richer profile sections, they are gone after that command. The same
-applies to `notes update`, which drops a note's position in its tree and its
-pinned status.
-
-The safe rule: **use the web client to edit anything the CLI cannot see.** The
-CLI is at its best creating, listing and reading, where this does not arise.
+What the CLI cannot do is set everything: it has no flags for a contact's social
+accounts, photo or most dates, and it cannot make a repeating event. Use the web
+client or the Android app for those. See the [CLI reference](CLI).
 
 ## Limits
 

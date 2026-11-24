@@ -174,9 +174,11 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_MAX_BYTES` | `67108864` | Maximum stored bytes per account. |
 | `SEALBOOK_MAX_ROTATION_BODY` | `134217728` | Largest key-rotation request. |
 | `SEALBOOK_MAX_CONCURRENT_ROTATIONS` | `1` | Rotations allowed in flight. |
+| `SEALBOOK_MAX_ATTACHMENT_BYTES` | `2147483648` | Maximum attachment bytes per account. |
+| `SEALBOOK_MAX_ATTACHMENT_COUNT` | `20000` | Maximum attachments per account. |
 | `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | Retention period for deleted-object tombstones. |
 | `SEALBOOK_FULL_INTEGRITY_CHECK` | unset | Set to `1` for an exhaustive SQLite check at startup. |
-| `RUST_LOG` | unset | Log level, for example `sealbook_server=info`. |
+| `RUST_LOG` | `sealbook_server=info` | Log level. |
 
 ## Storage limits
 
@@ -197,6 +199,11 @@ environment:
 
 A single object is capped at 8 MiB of padded plaintext. An account may have 16
 devices enrolled at once.
+
+Attachments, the photos and files on notes and contacts, have their own limits,
+`SEALBOOK_MAX_ATTACHMENT_BYTES` and `SEALBOOK_MAX_ATTACHMENT_COUNT`. They are
+stored on disk and never re-encrypted by a rotation, so they cost no memory and
+can be raised on their own.
 
 ## Behind a reverse proxy
 
@@ -222,9 +229,16 @@ repository provides scripts intended for cron:
 ./scripts/sealbook-verify-backup.sh /sealbook-backups/sealbook-20260101T040000Z
 ```
 
-The backup script uses SQLite's online backup, includes the write-ahead log,
-checks integrity, copies TLS material, and prunes old backups. The verification
-script restores a copy and starts a real server against it.
+The backup script needs `sqlite3` on the host. It copies the database with
+`VACUUM INTO`, which is safe against a running server and leaves out the free
+pages that still hold deleted rows, folds the write-ahead log into the copy so
+the backup is one file, checks its integrity, copies the TLS material, and
+prunes old backups. The verification script restores a copy and starts a real
+server against it.
+
+> [!IMPORTANT]
+> A backup holds the server's OPAQUE setup and its TLS private key as well as
+> your ciphertext. Keep backups on encrypted storage.
 
 > [!WARNING]
 > Do not copy `sealbook.db` with `cp` while the server is running. SQLite may have

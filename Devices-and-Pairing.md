@@ -124,7 +124,9 @@ That list does not come from the server's word for it. It comes from a record
 your own devices sign each time the list changes, so a server cannot add a
 device of its own and have your clients believe in it.
 
-An account can hold **16 devices** at once.
+An account can hold **16 devices** at once. Pairing is refused at the limit,
+so revoke an old device first. A recovery is never refused, so the limit cannot
+lock you out of your own account.
 
 ## Revoking a device
 

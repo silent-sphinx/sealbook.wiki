@@ -31,10 +31,12 @@ flowchart TD
 
     core -->|"plain Rust"| client["sealbook-client<br/>(reqwest)"]
     core -->|"wasm-bindgen"| wasm["sealbook-wasm"]
+    core -->|"wasm-bindgen"| strength["sealbook-strength<br/>(password check)"]
     core -->|"uniffi"| android["sealbook-android<br/>(native library)"]
 
     client --> cli["CLI"]
     wasm --> web["Web client"]
+    strength --> web
     wasm --> ff["Firefox extension"]
     android --> app["Android app"]
 
@@ -46,6 +48,10 @@ flowchart TD
     class core s
     class cli,web,ff,app h
 ```
+
+The password strength check is its own wasm module, `sealbook-strength`, so
+the web client loads its dictionaries only on the screens that set a password.
+It is core's check, not a copy.
 
 The server uses the same protocol and crypto crates, so the constants and the
 manifest digest a client computes are the ones the server recomputes. It does
@@ -95,13 +101,17 @@ crosses the boundary per page; the host keeps the rows.
 | Shared in core | Still per client |
 | --- | --- |
 | Sign-in, registration, recovery, pairing, password and username changes | HTTP transport and TLS pinning |
-| Manifest and roster signing and verification | Storage: browser database, Android secure storage, CLI state file |
-| Change-feed walk and the restart rule | The user interface |
-| Rotation planning, and how a bulk write is split into batches | Markdown rendering and the note-document tree |
-| Attachment chunking, hashing, sealing and orphan sweeps | Search over notes, bookmarks, tasks and events |
-| Writing and reading every payload type, including which keys a client owns | Attaching a time of day and zone to the days a repeat rule lands on |
-| Import and export files: vCard, CSV, `.ics`, notes, tasks, the account export | |
+| Password strength | Storage: browser database, Android secure storage, CLI state file |
+| Manifest and roster signing and verification | The user interface |
+| Change-feed walk and the restart rule | Markdown rendering and the note-document tree |
+| Rotation planning, and how a bulk write is split into batches | Which items to hand to search, which follows what each screen lists |
+| Attachment chunking, hashing, sealing and orphan sweeps | Attaching a time of day and zone to the days a repeat rule lands on |
+| Writing and reading every payload type, including which keys a client owns | Writing the Sealbook bookmark file, on the web and Android |
+| Import and export files: vCard, CSV, `.ics`, notes, tasks, bookmarks (Sealbook and browser HTML), the account export | |
+| Planning a bookmark import's folders into collections | |
 | Repeat rules: which days a rule lands on | |
+| Vault search: one index that ranks contacts, notes, tasks, bookmarks and events | |
+| The trash: what a delete hides, restoring, and the 30-day purge | |
 | List ordering, contact search, refusal sentences and fallback names | |
 | Tasks: due-date validation, ticking a repeating task, and what moving or deleting tasks and lists writes | |
 

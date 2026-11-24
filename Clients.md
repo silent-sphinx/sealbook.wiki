@@ -8,13 +8,13 @@ decrypted. This page covers the four that exist and how to connect each one.
 
 | | Web | Android | CLI | Firefox extension |
 | --- | --- | --- | --- | --- |
-| Contacts and address books | Yes | Yes | Names and emails only | No |
-| Calendars and events | Yes | Yes | Basic | No |
-| Repeating events | Yes | Yes | No | No |
+| Contacts and address books | Yes | Yes | Yes, bar socials, photo and most dates | No |
+| Calendars and events | Yes | Yes | Yes | No |
+| Repeating events | Yes | Yes | Imported, kept and listed, not created | No |
 | Notes and notebooks | Yes | Yes | Yes | No |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page |
-| Tasks and task lists | Yes | Yes | No | No |
-| Import and export | Contacts, calendars, notes, tasks | Contacts, calendars, notes, tasks | Contacts, whole-account backup | No |
+| Tasks and task lists | Yes | Yes | Yes | No |
+| Import and export | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | No |
 | Pair a new device | Yes | Yes | Yes | Yes |
 | Recover an account | Yes | Yes | Yes | No |
 | Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
@@ -22,11 +22,11 @@ decrypted. This page covers the four that exist and how to connect each one.
 [Feature matrix](Feature-Matrix) lists every feature on every client, with the reason
 when one is missing.
 
-The web client is the most complete. The CLI is useful for scripting and for
-checking what is really in the vault, but it is a thin tool rather than a
-comfortable one: it sets only a contact's name and email address, and it
-cannot make repeating events. Editing a richer record with it keeps the parts it
-has no flag for, as stored.
+The web client is the most complete. The CLI covers every kind of item and is
+useful for scripting and for checking what is really in the vault, but it is a
+terse tool rather than a comfortable one: it has no flags for a contact's social
+accounts, photo or most dates, and it cannot make repeating events. Editing a
+record with it keeps the parts it has no flag for, as stored.
 
 All four write the same data, so a contact you add on your phone opens in the
 browser and in the CLI unchanged. They do this because they share one
@@ -34,8 +34,8 @@ implementation of the protocol and of how each kind of item is stored, rather
 than four that are kept in step by hand. [Client architecture](Client-Architecture)
 explains how, and what is still written separately in each.
 
-A client that does not support a kind of item, such as tasks in the CLI, leaves
-those items alone rather than hiding or rewriting them.
+A client that does not support a kind of item leaves those items alone rather
+than hiding or rewriting them.
 
 ## Pointing a client at your server
 
@@ -107,11 +107,11 @@ one JSON file.
 
 Set the server address from the gear icon on the login screen.
 
-Release builds trust only the certificates your phone already trusts, which
-means a self-signed Sealbook certificate will not work with a release build. Use
-a certificate from a public CA, or from Tailscale, for a phone you actually
-carry around. Debug builds can be given one extra certificate to trust, which is
-what the app's README describes for development.
+The app trusts the certificates your phone already trusts. For a server with a
+self-signed certificate, or one issued by your own certificate authority, use
+**Add CA certificate** in the same server settings and pick a copy of that
+certificate. Compare its fingerprint with the one the server logs before you add
+it. A certificate from a public CA, or from Tailscale, needs no setup.
 
 Device secrets are kept in Android's secure storage.
 
@@ -167,6 +167,7 @@ same item, both changes are kept. See [Offline editing](Offline-Editing).
 An account can have 16 devices enrolled at once. The web client in a given
 browser counts as one, and so does each CLI state file. Clearing your browser
 storage destroys that device, and getting back in means pairing again or using
-your recovery phrase, which takes a new slot either way. If you reach the limit,
-revoke the devices you no longer use; see
-[Devices and pairing](Devices-and-Pairing).
+your recovery phrase, which takes a new slot either way. Pairing is refused at
+the limit, so revoke the devices you no longer use; see
+[Devices and pairing](Devices-and-Pairing). A recovery is never refused, so the
+limit cannot lock you out.
