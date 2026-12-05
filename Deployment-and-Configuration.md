@@ -26,6 +26,9 @@ docker compose up -d
 docker compose logs -f
 ```
 
+Before the first `up`, create the [storage key](#the-storage-key); the compose
+file mounts it as a secret.
+
 You should see a line like:
 
 ```text
@@ -159,7 +162,8 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_TLS_SANS` | localhost addresses | Names and IPs covered by a generated certificate. |
 | `SEALBOOK_CORS_ORIGINS` | localhost dev ports | Origins allowed to use the web client. |
 | `SEALBOOK_DISABLE_REGISTRATION` | unset | Set to `1` after account creation. |
-| `SEALBOOK_DATA_DIR` | `/data` | Directory containing the database and TLS material. |
+| `SEALBOOK_DATA_DIR` | `/data` | Directory containing the database, attachment files and TLS material. |
+| `SEALBOOK_STORAGE_KEY_FILE` | `<data dir>/keys/storage.key` | Key attachment files are sealed under. The compose file points it at a secret outside the data volume. |
 | `SEALBOOK_BIND` | `0.0.0.0:8443` | Address and port inside the container. |
 
 ### Advanced settings
@@ -168,6 +172,10 @@ Everything is set through environment variables in `docker-compose.yml`.
 | --- | --- | --- |
 | `SEALBOOK_TLS_DIR` | `<data dir>/tls` | Certificate directory. |
 | `SEALBOOK_DB` | `<data dir>/sealbook.db` | Database file. |
+| `SEALBOOK_BLOB_DIR` | `<data dir>/blobs` | Attachment files. Must be mode `0700` and owned by the server's user. |
+| `SEALBOOK_MIN_FREE_BYTES` | `1073741824` | New attachments are refused when the blob volume has less than this free. |
+| `SEALBOOK_SNAPSHOT_INTERVAL` | `86400` | Seconds between database snapshots for backups. `0` disables them. |
+| `SEALBOOK_STORAGE_KEY_COLOCATED` | unset | Set to `1` to let production keep the storage key inside the data directory. |
 | `SEALBOOK_CERT_EXPORT` | unset | Export a copy of the certificate on start. |
 | `SEALBOOK_TRUSTED_PROXIES` | unset | Proxies whose `X-Forwarded-For` header is trusted. |
 | `SEALBOOK_MAX_OBJECTS` | `50000` | Maximum objects per account. |
@@ -179,6 +187,40 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | Retention period for deleted-object tombstones. |
 | `SEALBOOK_FULL_INTEGRITY_CHECK` | unset | Set to `1` for an exhaustive SQLite check at startup. |
 | `RUST_LOG` | `sealbook_server=info` | Log level. |
+
+## The storage key
+
+Attachment files are encrypted under keys that are themselves wrapped by one
+storage key: 64 hexadecimal characters in a file of its own. Create it once:
+
+```bash
+mkdir -p secrets && (umask 077 && openssl rand -hex 32 > secrets/storage.key)
+chmod 400 secrets/storage.key && sudo chown 10001 secrets/storage.key
+```
+
+> [!CAUTION]
+> Keep a copy somewhere safe, such as a password manager (`sudo cat
+> secrets/storage.key` shows it). Without this key no
+> attachment can be recovered, from the server or from any backup.
+
+In production the server refuses a key kept inside the data directory, because a
+copy of that volume would carry the key with the files. It never replaces a
+missing key once attachments exist.
+
+Outside production, and without `SEALBOOK_STORAGE_KEY_FILE`, one is generated
+inside the data directory on first start.
+
+### Upgrading from a version that kept attachments in the database
+
+Create the key, take a copy of the data volume with the server stopped, then
+start the new version. It moves every attachment into files before it accepts
+connections, then rewrites the database so the old copies are gone from it. It
+needs free space at least equal to the attachments being moved, and refuses to
+start if there is not enough. An interrupted move continues at the next start.
+
+Older builds cannot open the upgraded database. To go back, restore the copy.
+Clients must be updated too: an older one cannot upload attachments, though it
+can still read them.
 
 ## Storage limits
 
@@ -221,28 +263,53 @@ SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8, 2001:db8::/32"
 
 ## Backups
 
-Back up the whole data directory, including the database and TLS material. The
-repository provides scripts intended for cron:
+Any file-level backup tool, such as Duplicati, can back up the data volume while
+the server runs, as long as it takes the snapshot and not the live database:
 
-```bash
-./scripts/sealbook-backup.sh /sealbook /sealbook-backups 14
-./scripts/sealbook-verify-backup.sh /sealbook-backups/sealbook-20260101T040000Z
-```
+| Back up | Exclude |
+| --- | --- |
+| `/data/snapshot/`, `/data/blobs/`, `/data/tls/` | `/data/sealbook.db*`, `/data/blobs/tmp/` |
 
-The backup script needs `sqlite3` on the host. It copies the database with
-`VACUUM INTO`, which is safe against a running server and leaves out the free
-pages that still hold deleted rows, folds the write-ahead log into the copy so
-the backup is one file, checks its integrity, copies the TLS material, and
-prunes old backups. The verification script restores a copy and starts a real
-server against it.
+`/data/snapshot/sealbook.db` is a consistent copy the server writes once a day
+(see `SEALBOOK_SNAPSHOT_INTERVAL`). Attachment files never change once written,
+and a deleted one stays for at least 48 hours, so a run any time before the next
+snapshot is complete. Include the `blobs/store-id` file: the server uses it to
+refuse attachment files that belong to another database.
+
+The files are mode `0600` and owned by uid `10001`, so the backup tool must run
+as that user or as root. Mount the volume read-only.
+
+The storage key is not in this list. Keep it separately.
 
 > [!IMPORTANT]
 > A backup holds the server's OPAQUE setup and its TLS private key as well as
-> your ciphertext. Keep backups on encrypted storage.
+> your ciphertext. Turn on the backup tool's encryption.
 
 > [!WARNING]
-> Do not copy `sealbook.db` with `cp` while the server is running. SQLite may have
-> newer committed pages in its `-wal` file.
+> Do not back up the live `sealbook.db` while the server is running. SQLite may
+> have newer committed pages in its `-wal` file.
+
+### Restoring
+
+1. Stop the server.
+2. Put back `blobs/` and `tls/`, and copy `snapshot/sealbook.db` to
+   `sealbook.db`. Remove any `sealbook.db-wal` and `sealbook.db-shm` left over.
+3. Restore ownership and modes, which backup tools do not always keep:
+   `chown -R 10001 /data` and `find /data/blobs -type d -exec chmod 700 {} +`.
+   Recreate `blobs/tmp/` with mode `700` if it is missing.
+4. Provide the storage key and start the server. The log reports any attachment
+   whose file is missing.
+
+To test a restore without touching the live server:
+
+```bash
+./scripts/sealbook-verify-backup.sh /path/to/restored /path/to/storage.key
+```
+
+It opens every attachment file with the key, then starts a real server against
+the copy. `sealbook-server --verify-storage` runs the first half on its own. The
+key file must be readable by whoever runs the script, so give it a temporary copy
+from your password manager and delete that afterwards.
 
 ## Running from source
 
@@ -253,8 +320,9 @@ declare, and run:
 cargo run -p sealbook-server
 ```
 
-The server listens on `https://127.0.0.1:8443`, creates `sealbook.db` and `tls/`,
-and generates a local certificate. This mode is for development, not production.
+The server listens on `https://127.0.0.1:8443`, creates `sealbook.db`, `tls/`,
+`blobs/`, `keys/` and `snapshot/`, and generates a local certificate and storage
+key. This mode is for development, not production.
 
 Building the whole workspace needs 1.91, which the Android bindings' own
 dependencies require; the server, CLI and web crates build on 1.88.

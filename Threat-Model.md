@@ -87,6 +87,36 @@ still attempt into something a client refuses rather than something it believes.
 The honest summary of that table: **the server is trusted for freshness and for
 nothing else.**
 
+## Attachment files at rest
+
+Attachment chunks are encrypted by the client and then again by the server, in
+files whose keys live in the database under a storage master key held elsewhere.
+See [How the server stores them](Protocol-Overview#how-the-server-stores-them).
+These risks remain:
+
+- **A compromised server.** The running process holds the master key. An
+  attacker inside it gets client ciphertext, metadata, and the power to delete or
+  withhold files. They do not get contents, and the native clients are not served
+  by the server, so they cannot push code to them.
+- **Deleted files in backups.** A backup taken before a deletion still holds the
+  file and its key for as long as you keep that backup. Opening the contents also
+  needs the master key and the client's keys.
+- **Deletion on flash storage.** Removing a key overwrites its database page, but
+  SSDs and copy-on-write file systems can keep old blocks. Keeping the master key
+  off that disk is what stops a leftover wrapped key being useful.
+- **Keys a device has already seen.** A revoked device, or someone holding an old
+  recovery phrase, knows the attachment keys it could read, and attachments are
+  not re-encrypted. Using them now also requires the file, which the server
+  refuses to serve them and which a stolen disk without the master key does not
+  yield.
+- **File size.** The last chunk shows an attachment's padded size, within about
+  12 percent. That can suggest whether it is a photo or a video, or match a
+  well-known file. It does not reveal private content.
+- **Timing.** File names and modification times say nothing, but the file
+  system's change time still shows roughly when a file was written.
+- **Attachments stored before this layer.** Backups and disk blocks from before
+  the upgrade can hold their client ciphertext without the second layer.
+
 ## The three credentials, and what each one is worth
 
 ### Your recovery phrase is a complete credential
@@ -143,9 +173,8 @@ A session token is weaker than the password, deliberately:
 - A token alone can read ciphertext and metadata. It cannot decrypt anything.
 - A token alone cannot write, because a write needs a manifest signed by a
   device's private keys, which live only on that device. Creating, committing
-  or deleting an attachment needs a device signature too. Uploading a chunk
-  into a pending attachment does not, but the note's content hash catches any
-  tampering.
+  or deleting an attachment needs a device signature too, and uploading a chunk
+  needs the secret that only a signed create is given.
 - A token more than five minutes old cannot rotate the key, change the password
   or username, revoke a device, or delete the account. Those need a fresh login.
 
@@ -248,7 +277,8 @@ by a quantum computer later.
   derived by HKDF from the phrase's 256 bits, with XChaCha20-Poly1305.
 - **Signatures:** every device signature is a dual signature, ML-DSA-65 and
   Ed25519, and both must verify.
-- **Symmetric:** XChaCha20-Poly1305, which needs no replacement.
+- **Symmetric:** XChaCha20-Poly1305, which needs no replacement. The server's
+  attachment storage layer uses only this and HMAC-SHA256, with 256-bit keys.
 
 Three classical pieces remain, each contained:
 

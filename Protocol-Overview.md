@@ -213,6 +213,29 @@ flowchart LR
     class create,upload,commit,download a
 ```
 
+### How the server stores them
+
+The database keeps each attachment's shape and quota. The chunks themselves are
+files, one per chunk, under random names that say nothing about the account,
+the attachment or the order of its chunks. A client never sends or sees a file
+name.
+
+Each file is sealed a second time, by the server, under a random key for that
+attachment (XChaCha20-Poly1305, with the account, collection, attachment, chunk
+index and file name bound in). That key is stored in the database, wrapped under
+a storage master key kept in a separate file.
+
+- Deleting an attachment deletes its key in the same transaction, so its files
+  are unreadable at once. They are unlinked 48 hours later, or after two
+  snapshot intervals if longer, so that a backup in progress stays complete.
+- The blob directory or the database alone opens nothing.
+- The layer is tied to ids and the master key only. A key rotation, revocation
+  or recovery never rewrites a file or its wrapped key.
+
+This layer protects deletion and metadata. Confidentiality of the contents rests
+on the client's encryption alone, because the running server holds the master
+key.
+
 Because the server is content-blind it cannot know which attachments a note
 still references, so orphan cleanup is driven entirely by the client
 cross-referencing attachment ids against its decrypted objects.

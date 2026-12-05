@@ -306,10 +306,11 @@ sequenceDiagram
     participant S as Server
     Note over D: Plan chunks of 4 MiB (max 200 MiB), the<br/>last one zero-padded (Padmé) to its<br/>padded size. Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
     D->>S: POST /v2/attachments/challenge
-    D->>S: POST attachments { attachment_id, chunk_count, chunk_size, total_plaintext_size, auth }
-    Note over S: Reserve quota or refuse now.<br/>Re-declaring a pending id resumes.
+    D->>S: POST attachments { attachment_id, chunk_count, chunk_size, auth }
+    S-->>D: { state, upload_secret }
+    Note over S: Reserve quota or refuse now.<br/>Re-declaring a pending id resumes<br/>and issues a new upload secret.
     loop each chunk
-        D->>S: PUT …/chunks/{i}, nonce in x-sealbook-nonce
+        D->>S: PUT …/chunks/{i}, nonce in x-sealbook-nonce,<br/>secret in x-sealbook-upload
     end
     D->>S: POST /v2/attachments/challenge
     D->>S: POST …/commit { auth }
@@ -322,10 +323,10 @@ sequenceDiagram
 Create, commit and delete each carry a device signature (`auth`) over a fresh
 single-use challenge, the same scheme as account changes. The signature covers
 the operation, the collection and the attachment, and for a create the declared
-size and chunking. A bearer token alone cannot create, commit or delete an
-attachment. Chunk uploads stay on the token: a chunk can only land in an
-attachment a signed create reserved, and the note's content hash catches any
-substitution.
+chunking. A bearer token alone cannot create, commit or delete an attachment.
+Nor can it upload a chunk: each chunk PUT must carry the upload secret that the
+signed create returned. The server keeps only its hash, and drops that at
+commit.
 
 The server cannot know which attachments are still referenced. A client sweeps
 orphans itself: `GET …/attachments` lists ids and ages, and an id no decrypted
