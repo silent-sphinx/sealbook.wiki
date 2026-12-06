@@ -70,12 +70,15 @@ flowchart TD
     cal["Calendar<br/>default …0003"] --> ev["CalendarEvent"]
     bc["BookmarkCollection<br/>default …0005"] --> bm["Bookmark"]
     tl["TaskList<br/>default …0006"] --> task["Task"]
+    df["DriveFolder<br/>root …0007"] --> file["DriveFile"]
 
     nb -->|parentId| nb
     note -->|parentId| note
     bc -->|parentId| bc
     tl -->|parentId| tl
     task -->|parentId| task
+    df -->|parentId| df
+    file -.->|"file, preview"| att
 
     note -.->|attachments| att["Attachment refs"]
     card -.->|"sealbook:attachments"| att
@@ -96,6 +99,8 @@ flowchart TD
 | `BookmarkCollection` | `application/sealbook.bookmark-collection+json` | |
 | `Task` | `application/sealbook.task+json` | `taskListId` |
 | `TaskList` | `application/sealbook.task-list+json` | |
+| `DriveFile` | `application/sealbook.drive-file+json` | `folderId` |
+| `DriveFolder` | `application/sealbook.drive-folder+json` | |
 | `AccountSettings` | `application/sealbook.settings+json` | |
 | `DeviceLabel` | `application/sealbook.device+json` | |
 
@@ -232,6 +237,16 @@ written back exactly as stored.**
 `url`\*, `title`\*, `collectionId`\*, `createdAt`\*, `updatedAt`\*, `notes`,
 `tags` (at most 32). `url` is never fetched by any client.
 
+### DriveFile
+
+`name`\*, `folderId`\*, `file`\*, `createdAt`\*, `updatedAt`\* and `preview`. `file` is an
+[Attachment](#attachment) record for the content; `preview` is a second one for a
+small JPEG shown in grid views (about 320 px, no EXIF), kept as a blob of its own so
+the object stays small. Two files in one folder may share a name, because two devices
+can upload offline. A `folderId` that is missing or points at a purged folder reads as
+the top of the drive. The root folder, id `…0007`, is never shown, renamed, moved or
+trashed.
+
 ### Containers
 
 Every container carries `name`\*, `createdAt`\* and `updatedAt`\*, and may carry
@@ -242,7 +257,7 @@ when true) and `trashedAt`. Beyond that:
 | --- | --- |
 | `AddressBook` | |
 | `Calendar` | `favorite` (only when true) |
-| `Notebook`, `BookmarkCollection`, `TaskList` | `parentId` |
+| `Notebook`, `BookmarkCollection`, `TaskList`, `DriveFolder` | `parentId` |
 
 ### AccountSettings
 
@@ -282,7 +297,9 @@ back exactly as stored.**
 (attachment data key, base64url) and `contentHash` (base64url) are required;
 `width`, `height`, `displayWidth` and `thumbnail` (a data URI) are optional. The
 bytes live outside the sealed-object set; see
-[Protocol flows](Protocol-Flows#attachments).
+[Protocol flows](Protocol-Flows#attachments). Any object may carry one: readers
+find attachment records by their shape (`id`, `adk` and `chunkCount`) wherever
+they sit, so the orphan sweep keeps the files of a kind it does not know.
 
 ## Export files
 

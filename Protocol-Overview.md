@@ -191,7 +191,7 @@ objects, so the server never does it. See
 
 ## Attachments take a separate path
 
-Photos on notes and contacts are large and binary, so they sit outside the
+Photos on notes and contacts, and the files in Drive, are large and binary, so they sit outside the
 sealed-object set entirely. Each attachment has its own key, stored inside the
 owning note's or card's plaintext, and is sliced into independently sealed chunks. Attachments are never
 committed to a manifest, never re-encrypted on rotation, and never pulled by the
@@ -236,6 +236,10 @@ This layer protects deletion and metadata. Confidentiality of the contents rests
 on the client's encryption alone, because the running server holds the master
 key.
 
-Because the server is content-blind it cannot know which attachments a note
+A Drive file is a small sealed object (name, folder, key and hash) that points at one
+of these blobs, so the server sees the same thing as for a photo. Up to 4 GiB per
+file is allowed, against 200 MiB for a note or card.
+
+Because the server is content-blind it cannot know which attachments an object
 still references, so orphan cleanup is driven entirely by the client
 cross-referencing attachment ids against its decrypted objects.
