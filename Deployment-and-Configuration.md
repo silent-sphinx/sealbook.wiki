@@ -173,7 +173,7 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_TLS_DIR` | `<data dir>/tls` | Certificate directory. |
 | `SEALBOOK_DB` | `<data dir>/sealbook.db` | Database file. |
 | `SEALBOOK_BLOB_DIR` | `<data dir>/blobs` | Attachment files. Must be mode `0700` and owned by the server's user. |
-| `SEALBOOK_MIN_FREE_BYTES` | `1073741824` | New attachments are refused when the blob volume has less than this free. |
+| `SEALBOOK_MIN_FREE_BYTES` | `1073741824` | An attachment is refused (507) when the blob volume would have less than this free after its reservation. |
 | `SEALBOOK_SNAPSHOT_INTERVAL` | `86400` | Seconds between database snapshots for backups. `0` disables them. |
 | `SEALBOOK_STORAGE_KEY_COLOCATED` | unset | Set to `1` to let production keep the storage key inside the data directory. |
 | `SEALBOOK_CERT_EXPORT` | unset | Export a copy of the certificate on start. |
@@ -182,8 +182,8 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_MAX_BYTES` | `67108864` | Maximum stored bytes per account. |
 | `SEALBOOK_MAX_ROTATION_BODY` | `134217728` | Largest key-rotation request. |
 | `SEALBOOK_MAX_CONCURRENT_ROTATIONS` | `1` | Rotations allowed in flight. |
-| `SEALBOOK_MAX_ATTACHMENT_BYTES` | `2147483648` | Maximum attachment bytes per account. |
-| `SEALBOOK_MAX_ATTACHMENT_COUNT` | `20000` | Maximum attachments per account. |
+| `SEALBOOK_MAX_ATTACHMENT_BYTES` | unlimited | Maximum attachment bytes per account. |
+| `SEALBOOK_MAX_ATTACHMENT_COUNT` | unlimited | Maximum attachments per account. |
 | `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | Retention period for deleted-object tombstones. |
 | `SEALBOOK_FULL_INTEGRITY_CHECK` | unset | Set to `1` for an exhaustive SQLite check at startup. |
 | `RUST_LOG` | `sealbook_server=info` | Log level. |
@@ -242,10 +242,22 @@ environment:
 A single object is capped at 8 MiB of padded plaintext. An account may have 16
 devices enrolled at once.
 
-Attachments, the photos and files on notes and contacts, have their own limits,
+Attachments, the photos and files on notes and contacts and in Drive, have their own limits,
 `SEALBOOK_MAX_ATTACHMENT_BYTES` and `SEALBOOK_MAX_ATTACHMENT_COUNT`. They are
 stored on disk and never re-encrypted by a rotation, so they cost no memory and
 can be raised on their own.
+
+**There is no per-account attachment quota by default.** Drive files may be up to
+4 GiB each, so the only early stop is the free-disk guard: a reservation is refused
+with 507 when it would leave less than `SEALBOOK_MIN_FREE_BYTES` free. That protects
+the server process but not other accounts, since one account can fill a shared disk.
+**On a server with more than one account, set `SEALBOOK_MAX_ATTACHMENT_BYTES`** (and
+usually the count). The server logs a warning at start when it is unlimited and has
+more than one account. Each account may also hold at most 16 unfinished uploads, and
+an unfinished upload is deleted 24 hours after its last chunk.
+
+**Upgrading.** The database schema moves to version 7 and cannot be moved back. Take
+a backup first.
 
 ## Behind a reverse proxy
 

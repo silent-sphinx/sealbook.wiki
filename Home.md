@@ -26,6 +26,7 @@ stores ciphertext.
   extension and the CLI: what
   each one can do, and how to point it at your server.
 - [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks)
+- [Drive](Drive)
   covers what you can store, how it is organised, and how to import and export
   it.
 - [Offline editing](Offline-Editing) covers what works without a connection,

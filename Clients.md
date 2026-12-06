@@ -13,6 +13,7 @@ decrypted. This page covers the four that exist and how to connect each one.
 | Repeating events | Yes | Yes | Imported, kept and listed, not created | No |
 | Notes and notebooks | Yes | Yes | Yes | No |
 | Bookmarks and collections | Yes | Yes | Yes | Save the current page |
+| Drive (files and folders) | No | Yes | No | No |
 | Tasks and task lists | Yes | Yes | Yes | No |
 | Import and export | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | No |
 | Pair a new device | Yes | Yes | Yes | Yes |

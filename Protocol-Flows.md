@@ -296,7 +296,7 @@ and carries on: re-sealing a vault without it would delete it.
 
 ## Attachments
 
-Photo bytes never join the sealed-object set. Each attachment has its own key
+Photo and file bytes never join the sealed-object set. Each attachment has its own key
 (`adk`), stored in the owning note's or card's plaintext, so rotation never
 touches a chunk and the change feed never pulls one.
 
@@ -304,7 +304,7 @@ touches a chunk and the change feed never pulls one.
 sequenceDiagram
     participant D as Device (Core)
     participant S as Server
-    Note over D: Plan chunks of 4 MiB (max 200 MiB), the<br/>last one zero-padded (Padmé) to its<br/>padded size. Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
+    Note over D: Plan chunks of 4 MiB (200 MiB for a note or<br/>card, 4 GiB for a Drive file), the<br/>last one zero-padded (Padmé) to its<br/>padded size. Seal chunk i with adk,<br/>AAD = attachment id ‖ collection ‖ i ‖ count
     D->>S: POST /v2/attachments/challenge
     D->>S: POST attachments { attachment_id, chunk_count, chunk_size, auth }
     S-->>D: { state, upload_secret }
@@ -328,9 +328,29 @@ Nor can it upload a chunk: each chunk PUT must carry the upload secret that the
 signed create returned. The server keeps only its hash, and drops that at
 commit.
 
+A large upload can be interrupted and resumed. Re-declaring a pending id issues a new
+upload secret, and `GET …/attachments/{id}` lists the chunks the server already holds,
+so the client sends only the rest. Each chunk PUT counts as activity, and a pending
+upload expires 24 hours after its last one rather than its creation. An account may
+hold 16 pending uploads at once. A failed or cancelled upload is deleted only by an
+explicit cancel. `GET …/attachments/usage` returns the stored bytes and count, the
+limits if any, and the per-file ceiling.
+
+A download streams one chunk at a time. Each chunk is authentic when it arrives, but
+only the whole is known to be the file, so a client keeps the result only after the
+rolled-up hash matches. A partial read (a preview) must never be treated as complete.
+
 The server cannot know which attachments are still referenced. A client sweeps
 orphans itself: `GET …/attachments` lists ids and ages, and an id no decrypted
 object references, older than 48 hours, is deleted.
+
+**Sweep floor.** An older client's sweep knows nothing about Drive objects and would
+delete their files. The server therefore keeps a per-account floor. A Drive-aware
+client sends `x-sealbook-sweep: 2` on attachment create and list; either raises the
+floor, and it never goes down. A list without the header on a raised account is
+refused with a 409 `sweep-outdated`. Older clients treat a failed list as "skip the
+sweep", so they delete nothing. The floor is per account, so the server does not
+learn which files are Drive files.
 
 ## Application flow: a task action
 
