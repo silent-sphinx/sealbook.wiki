@@ -2,8 +2,8 @@
 
 How the clients share one implementation of the protocol, what is still written
 per client, and how the shared parts are tested. Read this if you are changing a
-client, writing a new one, or deciding how far to trust that the web client, the
-Android app, the Firefox extension and the CLI treat your data identically.
+client, writing a new one, or deciding how far to trust that the desktop app,
+the Android app and the CLI treat your data identically.
 
 For the wire formats themselves see [Object schemas](Object-Schemas); for the
 cryptography and message flow see [Protocol overview](Protocol-Overview).
@@ -30,14 +30,11 @@ flowchart TD
     proto --> core
 
     core -->|"plain Rust"| client["sealbook-client<br/>(reqwest)"]
-    core -->|"wasm-bindgen"| wasm["sealbook-wasm"]
-    core -->|"wasm-bindgen"| strength["sealbook-strength<br/>(password check)"]
+    client --> vault["sealbook-vault<br/>(offline copy, outbox,<br/>transfers)"]
     core -->|"uniffi"| android["sealbook-android<br/>(native library)"]
 
     client --> cli["CLI"]
-    wasm --> web["Web client"]
-    strength --> web
-    wasm --> ff["Firefox extension"]
+    vault --> desk["Desktop app"]
     android --> app["Android app"]
 
     proto --> server["sealbook-server"]
@@ -46,12 +43,18 @@ flowchart TD
     classDef s fill:#0d47a115,stroke:#1565c0;
     classDef h fill:#2e7d3215,stroke:#2e7d32;
     class core s
-    class cli,web,ff,app h
+    class cli,desk,app h
 ```
 
-The password strength check is its own wasm module, `sealbook-strength`, so
-the web client loads its dictionaries only on the screens that set a password.
-It is core's check, not a copy.
+The desktop app is Rust, so it links core directly. Between it and the client
+sits `sealbook-vault`, the engine for a host that keeps its own copy of the vault:
+the sealed on-disk store, the offline queue and the sync loop, Drive transfers
+and the Messages import. Its rules are still core's; the vault is the storage,
+the scheduling and the file handling around them.
+
+The password strength check sits behind core's `strength` feature, so a host
+that never sets a password does not carry its dictionaries. The desktop app,
+Android and the CLI all call that one check.
 
 The server uses the same protocol and crypto crates, so the constants and the
 manifest digest a client computes are the ones the server recomputes. It does
@@ -73,7 +76,7 @@ answer is acceptable and what comes next.
 
 ```mermaid
 sequenceDiagram
-    participant H as Host (web, Android, CLI)
+    participant H as Host (desktop, Android, CLI)
     participant C as sealbook-core
     participant S as Server
 
@@ -101,25 +104,26 @@ crosses the boundary per page; the host keeps the rows.
 | Shared in core | Still per client |
 | --- | --- |
 | Sign-in, registration, recovery, pairing, password and username changes | HTTP transport and TLS pinning |
-| Password strength | Storage: browser database, Android secure storage, CLI state file |
+| Password strength | Storage: the desktop's sealed files, Android secure storage, CLI state file |
 | Manifest and roster signing and verification | The user interface |
 | Change-feed walk and the restart rule | Markdown rendering and the note-document tree |
 | Rotation planning, and how a bulk write is split into batches | Which items to hand to search, which follows what each screen lists |
 | Attachment chunking, hashing, sealing and orphan sweeps | Attaching a time of day and zone to the days a repeat rule lands on |
-| Writing and reading every payload type, including which keys a client owns | Writing the Sealbook bookmark file, on the web and Android |
-| Import and export files: vCard, CSV, `.ics`, notes, tasks, bookmarks (Sealbook and browser HTML), the account export | |
+| Writing and reading every payload type, including which keys a client owns | Writing the Sealbook bookmark file, on Android |
+| Import and export files: vCard, CSV, `.ics`, notes, tasks, bookmarks (Sealbook and browser HTML), the account export | Reading a chat export's files from a zip or folder, and writing a conversation's export (in `sealbook-vault`) |
+| Chat exports: reading WhatsApp, Telegram, Instagram, SMS backup and CSV, merging a later export, cutting into parts | |
 | Planning a bookmark import's folders into collections | |
 | Repeat rules: which days a rule lands on | |
-| Vault search: one index that ranks contacts, notes, tasks, bookmarks and events | |
+| Vault search: one index that ranks contacts, notes, tasks, bookmarks, events, Drive files and conversations | |
 | The trash: what a delete hides, restoring, and the 30-day purge | |
 | List ordering, contact search, refusal sentences and fallback names | |
 | Tasks: due-date validation, ticking a repeating task, and what moving or deleting tasks and lists writes | |
 
 The right-hand column is the honest limit of the sharing. Those pieces are kept
 in step by tests rather than by being one piece of code, and the gaps are where
-a mismatch is most likely to turn up. Markdown is the clearest case: the web and
-Android renderers are separate programs that are checked against the same sample
-documents in `fixtures/notes/markdown.json`.
+a mismatch is most likely to turn up. Markdown is the clearest case: the desktop and
+Android renderers are separate programs that are checked against the same
+sample documents in `fixtures/notes/`.
 
 ## Reading payloads leniently, writing them strictly
 
@@ -158,24 +162,20 @@ generator has a test that fails when the checked-in copy is stale.
 flowchart LR
     src["Rust types and<br/>owned-key lists"] -->|"REGENERATE_SCHEMA=1"| bundles["wire.json<br/>payloads.json<br/>files.json"]
     bundles -->|"validate every"| fx["Fixture bodies,<br/>written payloads,<br/>export files"]
-    bundles -->|"npm run wire"| gen["sealbook-web<br/>wire.gen.ts"]
-    gen -->|"CI: git diff --exit-code"| ci["Web build"]
-    pin["sealbook.pin"] -.-> gen
 ```
 
-The web's wire types are aliases of `wire.gen.ts`, generated from the pinned
-`wire.json`, so a wire change the web has not taken fails its CI. The bundles
-describe what writers produce; readers stay lenient (see
+The bundles describe what writers produce; readers stay lenient (see
 [Object schemas](Object-Schemas#rules-every-payload-follows)).
 
 ## Proving the clients agree: the conformance corpus
 
 Shared code covers the clients that call it. The corpus covers the rest, and it
-is also what would let a fifth client prove itself.
+is also what would let a new client prove itself.
 
 The fixtures live in `crates/sealbook-protocol/fixtures/`. A fixture is a
-document every client must agree on, and each one is run by the Rust tests, the
-web tests and the Android tests against the same bytes.
+document every client must agree on, and each one is run by the Rust tests and
+the Android tests against the same bytes. The desktop app and the
+CLI call core directly, so the Rust run covers them.
 
 ```mermaid
 flowchart LR
@@ -186,14 +186,11 @@ flowchart LR
     manifest --> tables
 
     tables --> rust["Rust runner<br/>sealbook-core tests"]
-    tables --> web["Web runner<br/>corpus.test.ts"]
     tables --> kt["Android runner<br/>CorpusTest.kt"]
     scen --> rust
-    scen --> web
     scen --> kt
 
     rust --> same{"Same output,<br/>byte for byte?"}
-    web --> same
     kt --> same
     same -->|no| fail["Build fails"]
     same -->|yes| ok["Merge"]
@@ -233,31 +230,27 @@ client.
 
 ## Reproducible builds
 
-The web client, the Firefox extension and the Android app are built from core
-rather than linking it at run time, so each one records exactly which commit it
-was built from.
+Every client is built from core rather than linking it at run time, so each one
+records exactly which commit it was built from. The desktop app keeps the commit
+in `.sealbook-ref`, and its release builds check out exactly that commit.
 
 ```mermaid
 flowchart LR
     core["sealbook<br/>(core, protocol, crypto)"]
-    web["sealbook-web<br/>sealbook.pin"]
     app["sealbook-android<br/>sealbook.pin"]
-    ff["sealbook-firefox<br/>sealbook-web.pin"]
+    desk["sealbook-desktop<br/>.sealbook-ref"]
 
-    core -->|"wasm build"| web
+    core -->|"Rust crates"| desk
     core -->|"native library +<br/>generated Kotlin"| app
-    web -->|"protocol layer,<br/>imported not copied"| ff
 
-    web -.->|"build fails if checkout<br/>differs from pin"| core
     app -.->|"build fails if checkout<br/>differs from pin"| core
-    ff -.->|"build fails if checkout<br/>differs from pin"| web
 ```
 
 The Android app commits its compiled native libraries and the generated Kotlin,
 so its pin is the only record of what produced them. A verification script
 rebuilds them from the pinned commit and fails on any difference. When changing
 the shared code, commit it first and move the pins afterwards, in dependency
-order: core, then the web client, then the Firefox extension.
+order: core first, then the desktop app and Android.
 
 ## Adding a field or a kind of thing
 
@@ -268,8 +261,8 @@ follow.
 flowchart TD
     a["Add the key to the type's owned-key list in core,<br/>and to its record and draft types"]
     b["Add a case to the type's fixture:<br/>a write, a read, and a stored payload<br/>that already has the key"]
-    c["Regenerate payloads.json, run the Rust tests,<br/>regenerate the bindings (wasm, uniffi)"]
-    d["Web, Android and CLI compile against the new type"]
+    c["Regenerate payloads.json, run the Rust tests,<br/>regenerate the uniffi bindings"]
+    d["Desktop, Android and CLI compile against the new type"]
     e["Each client's runner passes the same fixture"]
     f["UI work, per client"]
 
@@ -286,8 +279,9 @@ in [Object schemas](Object-Schemas#adding-a-kind-of-thing).
 
 ## What a new client has to do
 
-A new client in Rust links core directly. One in another language gets
-bindings the same way the web client (wasm) and Android (uniffi) do, and then
+A new client in Rust links core directly, as the desktop app and the CLI do, and
+can take `sealbook-vault` for storage and sync. One in another language gets
+bindings the same way Android does (uniffi), and then
 only has to supply transport, storage and a UI. It is finished when it passes
 every fixture in the corpus, which is the contract: there is no separate
 specification to read, and the fixtures are the definition of correct.

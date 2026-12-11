@@ -4,8 +4,9 @@
 [sealbook](https://github.com/silent-sphinx/sealbook) repository alongside the
 server.
 
-It covers every kind of item, which makes it useful for scripting and for
-checking what is really in your vault. It is terser than the web client: it
+It covers every kind of item except Drive files and Messages, which makes it
+useful for scripting and for checking what is really in your vault. It is terser
+than the desktop app: it
 cannot make a repeating calendar event itself, only import one, and it has no
 flags for a contact's social accounts, photo or most dates. An edit keeps
 whatever it has no flag for, as stored.
@@ -276,8 +277,7 @@ sealbook contacts profile set --id <uuid> --field howWeMet="At a lecture" --fiel
 Profile fields are `howWeMet`, `interests` and `music`; lists are comma
 separated, and an empty value clears the field.
 
-Import and export use the same vCard and CSV code as the web client and the
-Android app. An import reports each entry it skipped and why. `--book` on an
+Import and export use the same vCard and CSV code as the other clients. An import reports each entry it skipped and why. `--book` on an
 import is where rows go unless a CSV row names its own book; on an export it
 limits the file to that book:
 
@@ -298,6 +298,7 @@ sealbook calendar create --name Family --color "#3b82f6"
 sealbook calendar list-calendars
 sealbook calendar add --title Dentist --start 2026-11-02T09:00:00Z --end 2026-11-02T09:30:00Z
 sealbook calendar add --title Standup --start 2026-11-02T09:00:00Z --calendar <uuid>
+sealbook calendar add --title Birthday --start 2026-11-07 --alert 1d@09:00 --alert 0d@09:00
 sealbook calendar list
 sealbook calendar list --calendar <uuid> --from 2026-11-01 --to 2026-11-30
 sealbook calendar update --id <uuid> --title "Dentist (moved)" --start 2026-11-03T09:00:00Z
@@ -305,6 +306,9 @@ sealbook calendar delete --id <uuid>
 sealbook calendar rename --id <uuid> --name Work --color "#3b82f6"
 sealbook calendar remove --id <uuid> --yes
 sealbook calendar export --calendar <uuid> --out family.ics
+sealbook calendar alerts <uuid>
+sealbook calendar alerts <uuid> --alert 15m --alert 1d
+sealbook calendar alerts <uuid> --clear
 ```
 
 `--start` and `--end` are timestamps. `--calendar` takes a calendar id and
@@ -315,22 +319,29 @@ event has, including its repeat rule, location, guests and any fields a newer
 client added. `--clear-end` and `--clear-notes` remove those two. Giving
 `--alert` replaces the reminders.
 
+`--alert` sets a reminder, a time before the start: `15m`, `2h`, `1d` or `1w`.
+For an all-day event add a time of day, as in `1d@09:00` for the day before at
+nine, or `0d@09:00` for the day itself. Repeat it for more than one, up to 10.
+`calendar alerts` with an event id shows its reminders; with `--alert` it
+replaces them all, and `--clear` removes them. The CLI stores reminders but does
+not post them; the desktop app and the Android app do.
+
 `calendar list` with `--from` and `--to` (both, as dates) shows the events in
 that window, and a repeating event appears once for each day it falls on there.
 Without them it lists each stored event once.
 
-`calendar remove` deletes the calendar **and every event in it**, as the web
-client does, on every device. It refuses unless you pass `--yes`. `calendar
+`calendar remove` deletes the calendar **and every event in it**, as the other
+clients do, on every device. It refuses unless you pass `--yes`. `calendar
 export` writes an `.ics` file for one calendar, or for every event if you leave
 out `--calendar`, with the same code the other clients use. Without `--out` it
 prints to stdout.
 
 `calendar add` cannot create a repeating event, and it does not set a time zone
-on one. Use the web client or the Android app for those. Repeating events made
+on one. Use the desktop app or the Android app for those. Repeating events made
 elsewhere are kept intact by `calendar update`.
 
-`calendar import` reads an `.ics` file with the same code as the web client and
-the Android app, repeat rules and time zones included:
+`calendar import` reads an `.ics` file with the same code as the other clients,
+repeat rules and time zones included:
 
 ```bash
 sealbook calendar import --file family.ics
@@ -379,8 +390,7 @@ sealbook notes show --id <uuid> > note.md
 ```
 
 `notes import` reads a Markdown file, a Markdown bundle exported by another
-client, or the JSON notes export, with the same code as the web client and the
-Android app. Every note goes into `--notebook`, or the default notebook, and
+client, or the JSON notes export, with the same code as the other clients. Every note goes into `--notebook`, or the default notebook, and
 keeps its creation time and whether it is pinned. A note too large for one vault
 object is reported as skipped:
 
@@ -475,7 +485,7 @@ sealbook bookmarks import --file bookmarks.json --new-collection "From the old a
 
 Two formats, both read and written by core so every client agrees on them:
 
-- **Sealbook JSON** is the file the web exports. A plain JSON array of
+- **Sealbook JSON** is the file the other clients export. A plain JSON array of
   bookmarks is read too.
 - **Browser HTML** is the file Firefox, Chrome, Safari and Edge export and
   import. Folders, tags, notes, and the date a bookmark was added are kept.
@@ -509,8 +519,8 @@ sealbook tasklist delete --id Errands
 
 A list is given by id or by name. `tasklist list` shows how many open tasks each
 holds. Deleting a list moves it to the [trash](#the-trash) with its tasks and
-sub-lists; the default list cannot be deleted. These are the same rules the web
-and Android clients apply, because core decides them.
+sub-lists; the default list cannot be deleted. These are the same rules the other
+clients apply, because core decides them.
 
 Then tasks:
 
@@ -563,7 +573,7 @@ subtask under its parent; a finished parent is kept while it has open subtasks.
 `--all` adds done tasks. `agenda` groups open tasks into overdue, today,
 tomorrow, the next five days, later and no date, plus what was finished today.
 
-Import and export use the same task file as the web client:
+Import and export use the same task file as the other clients:
 
 ```bash
 sealbook tasks export --out tasks.json
@@ -595,8 +605,8 @@ sealbook trash expire
 took with it and how many days are left. `restore` brings an item back, into
 the default container if the one it came from is still in the trash. `purge`
 and `empty` delete for good, everything inside included. `expire` deletes what
-has been in the trash for more than 30 days, which the web and Android clients
-also do once a day. Search leaves out everything in the trash.
+has been in the trash for more than 30 days, which the other clients also do
+once a day. Search leaves out everything in the trash.
 
 ## Search
 
@@ -606,13 +616,15 @@ sealbook search "pine nuts" --kind note --kind task
 sealbook search lovelace --limit 3
 ```
 
-One query looks across contacts, events, notes, bookmarks and tasks. Every word
+One query looks across contacts, events, notes, bookmarks and tasks, and also
+Drive files by name and Messages conversations by title or person. `--kind`
+takes `contact`, `event`, `note`, `bookmark`, `task`, `file` or `chat`. Every word
 must be found, case and accents are ignored, and a hit in a title ranks before
 one in a tag or address, which ranks before one in the body. Each hit prints its
 kind, id and title, with the notebook, list or collection in brackets and, for a
 body hit, the text around it. `--limit` is per kind and defaults to 5.
 
-It searches what the web's search palette does. Finished tasks, archived
+It searches what the other clients' search does. Finished tasks, archived
 contacts, and anything in an archived address book, calendar, notebook, task
 list or collection are left out, as are the trash and any feature you have
 switched off. A container hidden from the overviews still has its contents
@@ -620,7 +632,7 @@ searched.
 
 ## Attachments
 
-Files go on a contact (any file) or a note (photos only, as in the web):
+Files go on a contact (any file) or a note (photos only, as in the other clients):
 
 ```bash
 sealbook attach add --to <contact-or-note-id> --file scan.pdf
@@ -639,16 +651,16 @@ contact, which is itself sealed. `get` checks what came back against that hash
 and refuses a file that does not match.
 
 - **Notes.** `add` also puts `![name](attachment:id)` at the end of the body.
-  That line is how a note shows a photo, and the web removes a photo whose line
-  is gone. `rm` takes the line out again. A file that is not an image is
+  That line is how a note shows a photo, and the other clients drop a photo whose
+  line is gone. `rm` takes the line out again. A file that is not an image is
   refused for a note; put it on a contact.
 - **`add --name`** stores the file under a name other than its own.
 - **`get` without `--out`** writes the attachment's name in the current
   directory and refuses to replace a file that is already there.
 - **`rm`** updates the note or contact first and deletes the stored file after,
   so a failure leaves an orphan rather than a dangling reference.
-- **`sweep`** deletes stored attachments that no note or contact refers to, and
-  that are older than the server's grace period, so an upload in progress is
+- **`sweep`** deletes stored attachments that nothing in the vault refers to,
+  and that are older than the server's grace period, so an upload in progress is
   safe. `--dry-run` lists them without deleting.
 - Size is limited by the protocol; `add` says so before uploading anything.
 
@@ -660,8 +672,9 @@ sealbook settings feature tasks off
 sealbook settings feature tasks on
 ```
 
-`feature` takes `contacts`, `calendar`, `notes`, `bookmarks` or `tasks`. Switching
-one off hides it in the web and Android apps; nothing is deleted. The last
+`feature` takes `contacts`, `calendar`, `notes`, `bookmarks`, `tasks`, `drive` or
+`chats` (Messages). Switching one off hides it in the other clients; nothing is
+deleted. The last
 feature left on cannot be switched off. Settings written by a newer app, and the
 contact mode and accent colour, are kept as they were.
 
@@ -671,7 +684,7 @@ stderr and runs anyway, because the data is yours either way.
 ## Backing up the whole account
 
 `export` writes everything this device can read to one JSON file, the same
-format the web client and the Android app export. `import` writes such a file
+format the other clients export. `import` writes such a file
 back:
 
 ```bash

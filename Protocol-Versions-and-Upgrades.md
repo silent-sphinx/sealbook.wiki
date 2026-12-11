@@ -5,7 +5,7 @@ anyone running a server alongside clients they did not update at the same moment
 and for anyone changing the protocol later.
 
 The wire protocol is at version 2, the payload schema at 1.1 and the server
-database at 3. The envelope is still at 1.
+database at 7. The envelope is still at 1.
 
 ## What is versioned
 
@@ -14,7 +14,7 @@ database at 3. The envelope is still at 1.
 | Wire protocol | Reported by `GET /health/crypto`, checked by every client | `sealbook-v2` |
 | Sealed envelope | The first byte of every object's decrypted plaintext | `1` |
 | Payload schema | The `version` field inside each object's JSON | `1.1` |
-| Server database | SQLite's `user_version` header | `3` |
+| Server database | SQLite's `user_version` header | `7` |
 
 They are separate on purpose. The envelope framing can change without the HTTP
 routes changing; a payload can gain a field without either. A reader needs to
@@ -32,6 +32,16 @@ Update the server first, then the clients. On first start a v2 server migrates i
 database from schema 2 to 3 in one transaction: it drops every password wrap and
 salt the old protocol stored, and marks every account as owing one rotation. Take
 a backup before you start it, because the migration is one way.
+
+Later database versions came without a protocol change, each one way, and a
+server carries an older database through every step on its first start:
+
+| Version | What it added |
+| --- | --- |
+| 4 | The columns and queue for attachment chunks kept as files |
+| 5 | Moves every chunk out of the database into files, then drops the old columns; see [Deployment and configuration](Deployment-and-Configuration#upgrading-from-a-version-that-kept-attachments-in-the-database) |
+| 6 | The per-account sweep floor that keeps older clients from deleting Drive files |
+| 7 | When a pending upload last received a chunk, so a large upload that is still moving is not reclaimed for its age |
 
 The rotation is what moves each account's data forward. The first v2 client to
 sign in does it, and it:
@@ -106,10 +116,16 @@ in.
 
 ## Running a mixed set of clients
 
-Within one major payload version and one wire protocol, any mix is fine: the web
-client, the Firefox extension, the Android app and the CLI all write the same
-envelope and the same payload schema, from one shared implementation rather
-than four. See [Client architecture](Client-Architecture).
+Within one major payload version and one wire protocol, any mix is fine: every
+client writes the same envelope and the same payload schema, from one shared
+implementation rather than one each.
+
+A client older than a kind of item leaves those items stored and sealed, and a
+feature flag it does not know rides through its settings writes. What an older
+client cannot do is see the newer kind: an Android app sees no Messages, for
+instance. Its attachment sweep finds attachment records in any kind of object,
+so it does not delete a newer kind's files; see the sweep floor in
+[Protocol flows](Protocol-Flows#attachments). See [Client architecture](Client-Architecture).
 
 Across a wire protocol bump, update the server first. Clients refuse a server
 they do not understand, so the alternative order leaves every client erroring
@@ -124,7 +140,7 @@ long as older clients should keep working, and mount the new routes under their
 own `/vN` prefix beside the existing ones. A prefix that is no longer mounted
 answers with the structured "protocol retired" error. Both live in
 `crates/sealbook-protocol/src/version.rs`. `schema/wire.json` describes one
-protocol, so regenerate it, and the web's `wire.gen.ts`, with the bump.
+protocol, so regenerate it with the bump.
 
 **Sealed envelope.** Add a reader for the new leading byte in `open_envelope`
 and keep the old one. Objects carry the version they were written under until

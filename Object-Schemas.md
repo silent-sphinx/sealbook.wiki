@@ -24,7 +24,6 @@ flowchart LR
     keys -->|schema.rs| pay["payloads.json"]
     files --> fj["files.json"]
 
-    wire -->|"npm run wire"| ts["sealbook-web<br/>src/lib/wire.gen.ts"]
     wire -.->|validates| fx1["Wire fixtures"]
     pay -.->|validates| fx2["Every written<br/>fixture payload"]
 
@@ -34,8 +33,7 @@ flowchart LR
 
 Each bundle has a test that fails when the checked-in copy is stale
 (`REGENERATE_SCHEMA=1 cargo test -p sealbook-protocol -p sealbook-core --
---ignored schema` rewrites them), and web CI fails when `wire.gen.ts` differs from what
-the pinned `wire.json` generates.
+--ignored schema` rewrites them).
 
 ## The sealed envelope
 
@@ -71,6 +69,8 @@ flowchart TD
     bc["BookmarkCollection<br/>default …0005"] --> bm["Bookmark"]
     tl["TaskList<br/>default …0006"] --> task["Task"]
     df["DriveFolder<br/>root …0007"] --> file["DriveFile"]
+    cc["ChatCollection<br/>default …0008"] --> conv["ChatConversation"]
+    conv --> part["ChatPart"]
 
     nb -->|parentId| nb
     note -->|parentId| note
@@ -78,7 +78,9 @@ flowchart TD
     tl -->|parentId| tl
     task -->|parentId| task
     df -->|parentId| df
+    cc -->|parentId| cc
     file -.->|"file, preview"| att
+    part -.->|"transcript, media"| att
 
     note -.->|attachments| att["Attachment refs"]
     card -.->|"sealbook:attachments"| att
@@ -101,6 +103,9 @@ flowchart TD
 | `TaskList` | `application/sealbook.task-list+json` | |
 | `DriveFile` | `application/sealbook.drive-file+json` | `folderId` |
 | `DriveFolder` | `application/sealbook.drive-folder+json` | |
+| `ChatConversation` | `application/sealbook.chat+json` | `collectionId` |
+| `ChatPart` | `application/sealbook.chat-part+json` | `conversationId` |
+| `ChatCollection` | `application/sealbook.chat-collection+json` | |
 | `AccountSettings` | `application/sealbook.settings+json` | |
 | `DeviceLabel` | `application/sealbook.device+json` | |
 
@@ -215,8 +220,9 @@ entries: `career`, `colleagues`, `family`, `friends`, `relationships`, `pets`,
 
 `minutesBefore` counts back from a timed start, or from local midnight on an
 all-day event's first day, so `-540` is 09:00 on the day. It runs from `-1439`
-to `40320` (four weeks). Every client edits reminders, and only Android posts
-them, from a schedule kept on the phone. **An entry this build cannot read is
+to `40320` (four weeks). Every client edits reminders. Android and the desktop
+app post them, each from a schedule kept on the device; the desktop keeps the
+coming week's in memory, so they still fire while the vault is locked. **An entry this build cannot read is
 written back exactly as stored.**
 
 ### Task
@@ -247,6 +253,46 @@ can upload offline. A `folderId` that is missing or points at a purged folder re
 the top of the drive. The root folder, id `…0007`, is never shown, renamed, moved or
 trashed.
 
+### ChatConversation
+
+One imported conversation; see [Messages](Messages). Its messages are not in the
+payload but in the transcripts its parts name.
+
+| Key | |
+| --- | --- |
+| `title`\*, `createdAt`\*, `updatedAt`\* | |
+| `source`\* | `{ format, key, importedAt[] }`. `format` is `whatsapp`, `telegram`, `instagram`, `sms-backup` or `csv`; `key` is the thread's identity in that app, which is how a later import of the same thread finds it |
+| `participants`\* | Array of `{ id, name, alias, addresses, contactId, isSelf }`. `id` is unique within the conversation and is what a message's `from` names; `name` is as the export gave it, `alias` what you call them; `contactId` links a Card. Unknown keys in an entry ride through |
+| `collectionId` | The ChatCollection it is filed in. Missing reads as the default, `…0008` |
+| `platform` | The app it came from, when you said: a known key (`whatsapp`, `signal`, `telegram`, `sms`, `imessage`, `messenger`, `instagram`, `discord`, `slack`, `email`) or a name you typed, at most 40 characters |
+| `timeZone` | IANA zone that message times without an offset are in |
+| `messageCount`, `mediaCount`, `firstAt`, `lastAt` | Summaries, so a list needs no transcript |
+| `lastPreview` | At most 120 characters of the last message |
+| `color` | |
+
+### ChatPart
+
+`conversationId`\*, `index`\*, `transcript`\*, `createdAt`\*, `updatedAt`\*,
+`firstAt`, `lastAt`, `messageCount` and `media`. A part is written once and never
+edited. It closes at 5,000 messages, 4 MiB of transcript or 400 media files,
+whichever comes first, which keeps the payload under the 256 KiB padding bucket.
+
+`transcript` is an [Attachment](#attachment) record for the messages. `media` is an
+array of `{ file, preview }`, each an Attachment record, for the files the
+messages refer to; `preview` is a small JPEG of a picture. Parts are read in
+order of their first message. A later import of older history can make parts
+whose times overlap, and those are read together.
+
+The transcript blob's plaintext is JSON: `{ "v": 1, "messages": [...] }`. Each
+message has `seq` (unique in the conversation, increasing), `at` (RFC 3339, or
+a local time in the conversation's `timeZone` when the export gave no offset),
+`from` (a participant id; absent on a system message), `kind` (`text`, `media`,
+`system`, `call` or `deleted`; a kind a later build adds reads as `text`), `text`,
+`media` (attachment ids from the same part), `replyTo`, `edited` and `replaces`.
+`replaces` names the `seq` of an archived message this one is a fuller or later
+version of, since a part cannot be changed. A reader refuses a transcript whose
+`v` is not one it reads, rather than showing half of it.
+
 ### Containers
 
 Every container carries `name`\*, `createdAt`\* and `updatedAt`\*, and may carry
@@ -258,21 +304,24 @@ when true) and `trashedAt`. Beyond that:
 | `AddressBook` | |
 | `Calendar` | `favorite` (only when true) |
 | `Notebook`, `BookmarkCollection`, `TaskList`, `DriveFolder` | `parentId` |
+| `ChatCollection` | `parentId`. Archiving a collection hides what is in it; a single conversation is not archived |
 
 ### AccountSettings
 
 | Key | |
 | --- | --- |
-| `features`\* | One boolean per feature; at least one on. A flag from a later build rides through |
+| `features`\* | One boolean per feature: `contacts`, `calendar`, `notes`, `bookmarks`, `tasks`, `drive`, `chats`. At least one on. A flag from a later build rides through |
 | `contactMode`\* | `basic` or `detailed` |
 | `accent`\* | `blue`, `cyan`, `green`, `amber`, `rose`, `purple` |
 
 ### DeviceLabel
 
 `@type: DeviceLabel`, `deviceId`\* (the roster device it describes), `name`\* (1 to
-40 characters), `kind` (`web`, `firefox`, `android` or `cli`; a later kind reads as
-unknown) and `platform` (coarse: browser and OS, or the phone model, never a
-version or a hostname, at most 60 characters). The roster holds only keys, so
+40 characters), `kind` (`android`, `cli` or `desktop`; a kind a retired client wrote still
+reads as that client, and a later kind reads as unknown) and `platform` (coarse:
+the OS, or the phone model, never a version or a hostname, at most 60
+characters). The desktop app writes `desktop` with its OS, such as `macOS`, and
+is listed as "Desktop app · macOS". The roster holds only keys, so
 the label is what makes a device list readable. It is sealed like any object and
 the server cannot read it.
 
@@ -327,6 +376,8 @@ flowchart TD
   vault exports to the same bytes from any client. A reader refuses another
   major and accepts a later minor. An object whose id is not a UUID is left out
   and counted in `unreadable`, which an import reports as an incomplete restore.
+  It carries each attachment record (the key and hash) but not the attachment's
+  bytes, so photos, Drive files and message transcripts are not in it.
 - **Notes, tasks and bookmarks exports** are for people. Bookmarks have their own
   `SealbookBookmarksExport`, version 1.1. Files tagged with the old tags
   (including `sealbook-task-export` with a numeric version) still import. An import also accepts a bare
@@ -342,7 +393,7 @@ flowchart TD
     b["sealbook-core: *_KEYS, record and draft types,<br/>writer through write_payload"]
     c["schema.rs entry, then regenerate<br/>payloads.json with REGENERATE_SCHEMA=1"]
     d["Case table in fixtures/payloads/<br/>and an entry in corpus.json"]
-    e["Rebuild wasm and uniffi bindings"]
+    e["Rebuild the uniffi bindings"]
     f["A dispatch arm in each client"]
     a --> b --> c --> d --> e --> f
 ```
@@ -353,11 +404,14 @@ the dispatch arm stores the objects but never shows them.
 ## The trash stamp
 
 Every user item (Card, AddressBook, Calendar, CalendarEvent, Notebook, Note,
-TaskList, Task, BookmarkCollection, Bookmark) may carry `trashedAt`
+TaskList, Task, BookmarkCollection, Bookmark, DriveFolder, DriveFile,
+ChatCollection, ChatConversation, ChatPart) may carry `trashedAt`
 (`sealbook:trashedAt` on a Card), the RFC 3339 time it was moved to the trash.
 No type writer owns it: an ordinary edit carries it through, and only core's
 `trash_write` and `trash_restore_write` set or clear it. An item is hidden
-while it, an item it sits under (`parentId`), or its container is stamped.
+while it, an item it sits under (`parentId`), or its container is stamped. A
+conversation's collection counts as its parent, so restoring a conversation
+whose collection is still in the trash brings it back at the top level.
 The rules are core's `trash` module, and `payloads/trash.json` holds every
 client to them.
 

@@ -2,7 +2,7 @@
 
 Documentation for [Sealbook](https://github.com/silent-sphinx/sealbook), a fully
 end-to-end encrypted, self-hosted vault for contacts, calendars, notes,
-bookmarks and tasks. Your data is encrypted on your device, and the server only ever
+bookmarks, tasks, files and archived messages. Your data is encrypted on your device, and the server only ever
 stores ciphertext.
 
 > [!WARNING]
@@ -22,13 +22,15 @@ stores ciphertext.
 
 ## Using Sealbook
 
-- [Clients](Clients) covers the web client, the Android app, the Firefox
-  extension and the CLI: what
-  each one can do, and how to point it at your server.
+- [Clients](Clients) covers the desktop app, the Android app and the CLI: what
+  each one can do, and how to point it at
+  your server. [Feature matrix](Feature-Matrix) is the full comparison.
 - [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks)
-- [Drive](Drive)
   covers what you can store, how it is organised, and how to import and export
   it.
+- [Drive](Drive) covers files and folders.
+- [Messages](Messages) covers importing chats from WhatsApp, Telegram, Instagram
+  and SMS backups, and keeping them.
 - [Offline editing](Offline-Editing) covers what works without a connection,
   when changes are sent, and what happens when two devices changed the same
   thing.
@@ -48,8 +50,8 @@ stores ciphertext.
 - [Protocol versions and upgrades](Protocol-Versions-and-Upgrades) covers what
   happens when a client and a server are different ages, and what changes when
   the protocol does.
-- [Client architecture](Client-Architecture) covers how the web client, the
-  Android app, the Firefox extension and the CLI share one implementation, how
+- [Client architecture](Client-Architecture) covers how the clients share one
+  implementation, how
   the clients are tested against each other, and how to change what is stored.
 - [Protocol flows](Protocol-Flows) is every request in order, as sequence
   diagrams: sign-in, pairing, recovery, writes, reads, rotation, attachments.

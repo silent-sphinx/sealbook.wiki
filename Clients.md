@@ -2,37 +2,41 @@
 
 The server stores your vault but gives you no way to read it. Everything you
 actually do happens in a client, which is where your data is encrypted and
-decrypted. This page covers the four that exist and how to connect each one.
+decrypted. This page covers the three that exist and how to connect each one.
 
 ## Which one to use
 
-| | Web | Android | CLI | Firefox extension |
-| --- | --- | --- | --- | --- |
-| Contacts and address books | Yes | Yes | Yes, bar socials, photo and most dates | No |
-| Calendars and events | Yes | Yes | Yes | No |
-| Repeating events | Yes | Yes | Imported, kept and listed, not created | No |
-| Notes and notebooks | Yes | Yes | Yes | No |
-| Bookmarks and collections | Yes | Yes | Yes | Save the current page |
-| Drive (files and folders) | No | Yes | No | No |
-| Tasks and task lists | Yes | Yes | Yes | No |
-| Import and export | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | No |
-| Pair a new device | Yes | Yes | Yes | Yes |
-| Recover an account | Yes | Yes | Yes | No |
-| Where it runs | Any current browser | Android | macOS, Linux, Windows | Firefox |
+| | Desktop | Android | CLI |
+| --- | --- | --- | --- |
+| Contacts and address books | Yes | Yes | Yes, bar socials, photo and most dates |
+| Calendars and events | Yes | Yes | Yes |
+| Repeating events | Yes | Yes | Imported, kept and listed, not created |
+| Notes and notebooks | Yes | Yes | Yes |
+| Bookmarks and collections | Yes | Yes | Yes |
+| Tasks and task lists | Yes | Yes | Yes |
+| Drive (files and folders) | Yes | Yes | No |
+| Messages (imported chats) | Yes | No | Found by search |
+| Import and export | Contacts, calendars, notes, tasks, bookmarks, messages, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account | Contacts, calendars, notes, tasks, bookmarks, whole account |
+| Pair a new device | Yes | Yes | Yes |
+| Recover an account | Yes | Yes | Yes |
+| Where it runs | macOS (Windows and Linux builds are untested) | Android | macOS, Linux, Windows |
 
 [Feature matrix](Feature-Matrix) lists every feature on every client, with the reason
 when one is missing.
 
-The web client is the most complete. The CLI covers every kind of item and is
+The desktop app and the Android app are the clients to use day to day, and the
+desktop app is the most complete.
+
+The CLI covers every kind of item except Drive and Messages and is
 useful for scripting and for checking what is really in the vault, but it is a
 terse tool rather than a comfortable one: it has no flags for a contact's social
 accounts, photo or most dates, and it cannot make repeating events. Editing a
 record with it keeps the parts it has no flag for, as stored.
 
-All four write the same data, so a contact you add on your phone opens in the
-browser and in the CLI unchanged. They do this because they share one
+All three write the same data, so a contact you add on your phone opens on your
+computer and in the CLI unchanged. They do this because they share one
 implementation of the protocol and of how each kind of item is stored, rather
-than four that are kept in step by hand. [Client architecture](Client-Architecture)
+than three that are kept in step by hand. [Client architecture](Client-Architecture)
 explains how, and what is still written separately in each.
 
 A client that does not support a kind of item leaves those items alone rather
@@ -53,58 +57,37 @@ connection through untouched rather than terminating it. If you are putting
 Sealbook behind Tailscale, see
 [Self-hosting Sealbook](Self‐Hosting-Sealbook), which covers exactly this.
 
-## The web client
+## The desktop app
 
-The web client runs entirely in your browser. It is served as static files, and
-the server it is served from does not have to be the Sealbook server.
+[sealbook-desktop](https://github.com/silent-sphinx/sealbook-desktop) is a native
+app written in Rust. It is in beta, built and tested on macOS; Windows and Linux
+builds exist but are untested and lack some features. Download it from the
+repository's releases, or build it from source as its README describes.
 
-### Browser requirements
+It covers every kind of item, Drive and Messages included, and keeps working
+offline. It also posts calendar reminders, can unlock with Touch ID on a Mac
+that has it, and locks itself after a stretch without input, or on macOS when
+the computer sleeps or the screen locks.
 
-Your browser must support the hybrid post-quantum TLS handshake:
+Enter the server address on the sign-in screen. A server whose certificate comes
+from a public CA, or from Tailscale, needs nothing more. For a self-signed
+certificate the app asks, on the first connection, whether to trust it, and
+shows its fingerprint: compare that with the one the server logs before you say
+yes. The app remembers the certificate for that server, and if the server later
+presents a different one it stops syncing and asks again rather than accepting
+it quietly. **Settings > About** can forget a remembered certificate.
 
-- Chrome or Edge 131 and later
-- Firefox 132 and later
-- Safari 26 and later
-
-Older browsers cannot connect at all. This shows up as a connection failure
-rather than a useful message, so it is worth checking first if nothing is
-working.
-
-### Running it
-
-The [sealbook-web](https://github.com/silent-sphinx/sealbook-web) repository has
-a Docker image:
-
-```bash
-docker compose up --build
-```
-
-Then open `http://localhost:8080` and set your server address in the connection
-settings. The repository's README covers building from source.
-
-### Certificates
-
-If your server uses a self-signed certificate, your browser will not trust it
-until you tell it to. Visit the server's own address once, for example
-`https://sealbook.lan:8443/health`, and accept the certificate there. After
-that the web client can talk to it.
-
-Compare the certificate fingerprint your browser shows against the one the
-server prints when it starts. Do that over some other channel, not over the
-connection you are checking.
-
-If the web client is served from a different address than the Sealbook server,
-add that address to `SEALBOOK_CORS_ORIGINS` on the server or its requests will
-be blocked.
+The device's keys and its copy of the vault are kept in files sealed under a key
+derived from your password.
 
 ## The Android app
 
 [sealbook-android](https://github.com/silent-sphinx/sealbook-android) is built
 with Jetpack Compose. It covers contacts and address books, richer contact
 profiles, calendars and events including repeating ones, notes and notebooks,
-bookmarks, and tasks and task lists. It imports and exports contact files, `.ics`
-calendars, notes and task files, and can export and restore the whole account as
-one JSON file.
+bookmarks, tasks and task lists, and Drive. It imports and exports contact
+files, `.ics` calendars, notes, task and bookmark files, and can export and
+restore the whole account as one JSON file. It posts calendar reminders.
 
 Set the server address from the gear icon on the login screen.
 
@@ -115,18 +98,6 @@ certificate. Compare its fingerprint with the one the server logs before you add
 it. A certificate from a public CA, or from Tailscale, needs no setup.
 
 Device secrets are kept in Android's secure storage.
-
-## The Firefox extension
-
-[sealbook-firefox](https://github.com/silent-sphinx/sealbook-firefox) puts one
-button in the toolbar that saves the page you are on as a bookmark: a short form
-for the title, collection, tags and a note.
-
-It is not a view onto the web client's session. It pairs as its own device, with
-its own keys, so it shows up in your device list and can be revoked without
-touching anything else. It shares the web client's protocol layer, so it needs a
-sibling checkout of both `sealbook` and `sealbook-web` to build. Its README has
-the steps.
 
 ## The CLI
 
@@ -161,13 +132,13 @@ See [CLI reference](CLI) for the commands.
 ## Using more than one client
 
 Nothing special is needed. Pair each one, and they all read and write the same
-vault. Changes show up on the other devices the next time they sync. The web
-client and the Android app also keep working offline; if two devices change the
+vault. Changes show up on the other devices the next time they sync. The desktop
+app and the Android app also keep working offline; if two devices change the
 same item, both changes are kept. See [Offline editing](Offline-Editing).
 
-An account can have 16 devices enrolled at once. The web client in a given
-browser counts as one, and so does each CLI state file. Clearing your browser
-storage destroys that device, and getting back in means pairing again or using
+An account can have 16 devices enrolled at once. Each desktop app sign-in, phone
+and CLI state file counts as one. Deleting a device's stored keys, by clearing the
+app's data or removing a state file, destroys that device, and getting back in means pairing again or using
 your recovery phrase, which takes a new slot either way. Pairing is refused at
 the limit, so revoke the devices you no longer use; see
 [Devices and pairing](Devices-and-Pairing). A recovery is never refused, so the

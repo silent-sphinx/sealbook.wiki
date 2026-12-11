@@ -1,18 +1,19 @@
 # Offline editing
 
-The web client and the Android app keep working when the server cannot be
-reached. Changes you make are kept on the device and sent once the connection is
+The desktop app and the Android app keep working when the
+server cannot be reached. Changes you make are kept on the device and sent once the connection is
 back. If another device changed the same item in the meantime, both changes are
 kept: merged when they touch different things, and as a separate copy when they
 do not.
 
-The CLI and the Firefox extension need a connection for everything.
+The CLI needs a connection for everything.
 
 ## What works offline
 
 | Works offline | Needs a connection |
 | --- | --- |
-| Creating, editing and deleting contacts, events, notes, bookmarks, tasks and their containers | Adding photos to a note or a contact (web), and deleting them |
+| Creating, editing and deleting contacts, events, notes, bookmarks, tasks and their containers | Adding photos or files to a note or a contact, and deleting them |
+| Renaming, moving and trashing Drive files and folders, and organising conversations in Messages | Uploading and downloading Drive files, importing messages |
 | Account preferences: which features are on, the accent, the contact mode | Pairing, approving or removing a device |
 | Reading everything this device last saw | Changing your password or account name, new recovery words |
 | | Importing, exporting, and deleting the account |
@@ -24,15 +25,16 @@ get a second one.
 
 ## When changes are sent
 
-Both clients send queued changes:
+The clients send queued changes:
 
 - straight away, when the server can be reached;
 - when the device comes back online;
 - every minute while anything is waiting;
 - when you unlock.
 
-The web client shows "N changes waiting to sync" under the header, and Android
-shows it under the screen title. Opening the vault while the server cannot be
+Android shows "N changes waiting to sync" under the screen title, and the desktop app shows a banner while it is
+offline. The desktop app also checks for other devices' changes every five
+minutes when nothing is waiting. Opening the vault while the server cannot be
 reached opens this device's copy instead of failing.
 
 An Android app opened offline signs in again by itself once the network
@@ -60,7 +62,7 @@ The "last edited" time takes the later of the two, so it never moves backwards.
 
 A change the server refuses outright, such as one larger than it accepts, is
 not retried. It is listed under "couldn't sync", where you can try it again or
-discard it; the web client can also export it as an account export file.
+discard it.
 
 Signing out with changes still waiting warns you first: they exist only on this
 device, and signing out deletes them.
@@ -70,13 +72,11 @@ device, and signing out deletes them.
 Changes wait on the device as they were typed, encrypted at rest, and are only
 sealed with the vault key when they are sent.
 
-- **Web:** in the browser's IndexedDB, encrypted under a key derived from your
-  password, as the device's own keys are. A password change on this device
-  re-encrypts them. If the password is changed on another device while this one
-  holds waiting changes, they are kept but cannot be opened with the new
-  password yet.
 - **Android:** in two files encrypted under a key in the Android keystore, as
   the device's own keys are, so a password change does not affect them.
+- **Desktop:** in the app's data folder, in files encrypted under a key derived
+  from your password, as the device's own keys are. A password change on this
+  device writes them all again under the new one.
 
 ## How a change is sent
 

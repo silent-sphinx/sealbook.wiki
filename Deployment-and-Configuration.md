@@ -18,7 +18,6 @@ for a home network, a VPN, or access by bare IP. Set `SEALBOOK_TLS_SANS` to ever
 hostname or IP address clients will use. For a public domain or a reverse proxy,
 choose another mode below.
 
-If you use `sealbook-web`, set `SEALBOOK_CORS_ORIGINS` to the web client's origin.
 Then start the server:
 
 ```bash
@@ -160,7 +159,6 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_ENV` | unset | Set to `production` for a real deployment. |
 | `SEALBOOK_TLS_MODE` | `provided` in production, otherwise `self-signed` | Certificate source. |
 | `SEALBOOK_TLS_SANS` | localhost addresses | Names and IPs covered by a generated certificate. |
-| `SEALBOOK_CORS_ORIGINS` | localhost dev ports | Origins allowed to use the web client. |
 | `SEALBOOK_DISABLE_REGISTRATION` | unset | Set to `1` after account creation. |
 | `SEALBOOK_DATA_DIR` | `/data` | Directory containing the database, attachment files and TLS material. |
 | `SEALBOOK_STORAGE_KEY_FILE` | `<data dir>/keys/storage.key` | Key attachment files are sealed under. The compose file points it at a secret outside the data volume. |
@@ -242,7 +240,8 @@ environment:
 A single object is capped at 8 MiB of padded plaintext. An account may have 16
 devices enrolled at once.
 
-Attachments, the photos and files on notes and contacts and in Drive, have their own limits,
+Attachments, the photos and files on notes and contacts, the files in Drive and
+the messages and media of imported chats, have their own limits,
 `SEALBOOK_MAX_ATTACHMENT_BYTES` and `SEALBOOK_MAX_ATTACHMENT_COUNT`. They are
 stored on disk and never re-encrypted by a rotation, so they cost no memory and
 can be raised on their own.
@@ -337,4 +336,5 @@ The server listens on `https://127.0.0.1:8443`, creates `sealbook.db`, `tls/`,
 key. This mode is for development, not production.
 
 Building the whole workspace needs 1.91, which the Android bindings' own
-dependencies require; the server, CLI and web crates build on 1.88.
+dependencies require. The server and the CLI build on 1.88, and
+`sealbook-vault`, which the desktop app uses, on 1.89.

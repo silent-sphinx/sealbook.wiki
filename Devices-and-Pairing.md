@@ -37,10 +37,11 @@ code, then waits.
 ### On the device you already have
 
 Choose **Add device**, then scan the QR code or type the eight words. You can
-type just the first four letters of each word.
+type just the first four letters of each word. The desktop app can scan with the
+computer's camera or read the QR code from a picture.
 
 Once the new device answers, you are shown what it says it is, such as
-**Firefox on macOS** or **Google Pixel 8a**, and asked whether to approve it.
+**Sealbook for desktop on macos** or **Google Pixel 8a**, and asked whether to approve it.
 **Only approve a device you are holding and set up yourself.** Approving gives
 it the key to your vault.
 
@@ -89,7 +90,7 @@ The new machine prints `approved` and can then run `sealbook login`.
 
 ## Seeing your devices
 
-Every client can list the devices on your account. In the web client and the
+Every client can list the devices on your account. In the desktop app and the
 Android app this is in Settings. With the CLI:
 
 ```bash
@@ -102,14 +103,15 @@ it:
 
 | Kind | Example |
 | --- | --- |
-| Web browser | Firefox on macOS |
-| Firefox extension | macOS |
+| Desktop app | macOS |
 | Android device | Google Pixel 8a |
 | CLI | Linux |
 
+A desktop app that predates its own kind reports only its operating system, so
+it reads just **Device**, as in **Device · macOS**, until it is updated.
+
 Any device can rename any other, from the same list (`sealbook devices rename`
-on the CLI). Your own device's name is shown at the top of the web client, in
-the extension's popup and on the Android account screen.
+on the CLI). Your own device's name is shown on the Android account screen.
 
 A device that has not opened your vault since names were added shows **Device
 type not reported yet**, under a name generated from its id. If you do not
@@ -132,15 +134,16 @@ lock you out of your own account.
 
 Revoke a device when you have lost it, sold it, or simply stopped using it.
 
-In the web client or the Android app, revoke from the device list in Settings.
+In the desktop app or the Android app, revoke from the device
+list in Settings.
 With the CLI:
 
 ```bash
 sealbook devices revoke --device-id <uuid>
 ```
 
-Repeat `--device-id` to revoke several devices in one rotation. The web client
-and the Android app let you tick several, or revoke every other device at once,
+Repeat `--device-id` to revoke several devices in one rotation. The other
+clients let you tick several, or revoke every other device at once,
 which is the quick answer to "I do not know which of these is mine".
 
 ### What revoking actually does

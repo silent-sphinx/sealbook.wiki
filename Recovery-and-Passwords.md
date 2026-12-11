@@ -23,11 +23,11 @@ almost nothing if it is `summer2026`.
 What a guess can win is limited. The server holds no copy of your vault key
 under your password, so a correct guess from the database alone gives an attacker
 the means to impersonate your login, not to read your vault. A stolen computer
-you use the web client or the Firefox extension on is the case that matters
-more: the browser's stored record is sealed under a key your password derives,
-so a guessed password opens what that browser had already synced. The Android
-app and the CLI keep theirs under a key held by the phone's keystore or the
-computer's keychain instead.
+you use the desktop app on is the case
+that matters more: the stored record is sealed under a key your password
+derives, so a guessed password opens what that device had already synced. The
+Android app and the CLI keep theirs under a key held by the phone's keystore or
+the computer's keychain instead.
 
 So use a long password. Sealbook clients check the strength when you register,
 recover or change your password, and refuse a weak one before anything is sent.
@@ -146,7 +146,7 @@ where that piece of paper went, replace it:
 sealbook phrase
 ```
 
-The web client and the Android app offer the same thing in settings. As with a
+The desktop app and the Android app offer the same thing in settings. As with a
 recovery, this rotates the vault key and gives you new words, and the old ones
 stop working.
 

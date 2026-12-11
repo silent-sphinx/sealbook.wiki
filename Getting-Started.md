@@ -15,9 +15,10 @@ Two things:
 
 1. **A server.** One server holds everyone's vaults. It stores encrypted data
    and nothing else, so it never needs to be told what your contacts are.
-2. **A client.** This is the part you actually use. There is a web client, an
-   Android app and a command-line tool. See [Clients](Clients) for what each one
-   can do and how to point it at your server.
+2. **A client.** This is the part you actually use. There is a desktop app, an
+   Android app and a command-line tool.
+   See [Clients](Clients) for what each one can do and how to point it at your
+   server.
 
 Sealbook always uses TLS, and on a home network or VPN the server makes its own
 certificate. Your client has to be given a copy of that certificate before it
@@ -33,10 +34,10 @@ to get wrong:
 
 - It never leaves your device, not even as a hash. The server cannot tell you
   what it is, reset it, or check it for you.
-- It guards your sign-in, and on the web client it also seals what the
-  browser keeps on disk. Someone who walks off with the server's database, or
-  with a laptop you use the web client on, can guess it offline, at their
-  leisure. A guess from the database alone does not open your vault, because no
+- It guards your sign-in, and on the desktop app it also seals what the
+  device keeps on disk. Someone who walks off with the server's
+  database, or with a laptop you use the desktop app on, can guess it offline, at
+  their leisure. A guess from the database alone does not open your vault, because no
   key is wrapped under the password, but a long password is still the single
   most useful thing you can do here. Clients refuse a weak one.
 
@@ -62,13 +63,15 @@ other path, and the server genuinely cannot help. See
 
 New accounts start with one address book, one calendar, one notebook, one
 bookmark collection and one task list, so you can begin adding things straight
-away. You can make more of any of them later.
+away. The desktop app also adds a collection for imported messages. You can make more of any of them later.
 
 If you already keep contacts or calendars somewhere else, you can bring them
-over instead of retyping them. The web client, the Android app and the CLI all
-import vCard and CSV contact files and `.ics` calendar files, which is what Apple
+over instead of retyping them. Every client
+imports vCard and CSV contact files and `.ics` calendar files, which is what Apple
 Contacts, Google Contacts, Outlook, Thunderbird and most spreadsheets will
 export. See [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks).
+Chat history from WhatsApp, Telegram, Instagram or an SMS backup can come in
+too, on the desktop app; see [Messages](Messages).
 
 ## Add your other devices
 
@@ -94,7 +97,7 @@ Existing accounts and device pairing carry on working normally.
 
 ## Where to go next
 
-- [Clients](Clients) for setting up the web client, the Android app or the CLI.
+- [Clients](Clients) for setting up the desktop app, the Android app or the CLI.
 - [Contacts, calendars, notes and bookmarks](Contacts-Calendars-Notes-and-Bookmarks) for what you can
   store and how to import and export it.
 - [Devices and pairing](Devices-and-Pairing) for adding and removing devices.

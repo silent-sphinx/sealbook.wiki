@@ -36,13 +36,10 @@ Fix it by adding the address to `SEALBOOK_TLS_SANS` and restarting. The
 certificate is regenerated, which means every client has to be given the new
 copy. See [Certificates](Deployment-and-Configuration#certificates).
 
-### Is your browser recent enough?
+### What does the server require?
 
-Sealbook requires a post-quantum TLS handshake, and an older browser cannot do
-it. You need Chrome or Edge 131+, Firefox 132+, or Safari 26+.
-
-An unsupported browser fails as a bare connection error with nothing useful in
-it, so check the version before looking any further.
+Sealbook requires a post-quantum TLS handshake. To see exactly what the server
+asks of a client:
 
 ```bash
 curl https://sealbook.lan:8443/health/crypto
@@ -62,17 +59,6 @@ see [Self-hosting Sealbook](Self‐Hosting-Sealbook).
 
 ## Certificate errors
 
-### In a browser
-
-Visit the server's own address once, for example
-`https://sealbook.lan:8443/health`, and accept the certificate there. The web
-client can talk to it afterwards.
-
-Before you accept it, compare the fingerprint the browser shows against the one
-the server printed when it started. Check it over some other channel, such as
-reading it off the server's own console, rather than over the connection you are
-checking. The first connection is the one an interceptor would want.
-
 ### On Android
 
 ```text
@@ -89,6 +75,22 @@ your server's self-signed certificate, or your own CA's, after comparing its
 fingerprint with the one the server logs. If the server's certificate was
 regenerated, add the new one. A certificate from a public CA, or from Tailscale,
 needs none of this.
+
+### In the desktop app
+
+```text
+This server's certificate has changed
+```
+
+The app remembered a different certificate for this server, and stops syncing
+rather than accept a new one quietly. If the server's certificate was
+regenerated, or you moved it to a new one, compare the fingerprint shown with the
+one the server logs, then trust the new certificate. If you did not change
+anything on the server, do not accept it: something between you and the server
+may be presenting its own.
+
+If the server has moved to a certificate from a public CA, use **Forget pinned
+certificate** in **Settings > About**.
 
 ### In the CLI
 
@@ -228,12 +230,6 @@ Deliberate. If a calendar file's repeat rule is too unusual for Sealbook to
 express exactly, the rule is dropped and the single event is kept, rather than
 being approximated into something that would put appointments on days the file
 never mentioned. Recreate the repeat in the client.
-
-### The web client loads but cannot reach the server
-
-If the web client is served from a different address than the Sealbook server,
-the server has to allow that address in `SEALBOOK_CORS_ORIGINS` or the browser
-blocks its requests. The browser console will say so explicitly.
 
 ## Checking the server
 

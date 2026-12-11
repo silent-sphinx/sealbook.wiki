@@ -25,7 +25,7 @@ flowchart LR
         pw["Password"]
         phrase["24 recovery words"]
         ck["Collection key<br/>(XChaCha20-Poly1305)"]
-        obj["Objects: contacts, calendars,<br/>notes, bookmarks, tasks"]
+        obj["Objects: contacts, calendars,<br/>notes, bookmarks, tasks,<br/>Drive, Messages"]
         att["Attachment keys"]
     end
 
@@ -191,15 +191,16 @@ objects, so the server never does it. See
 
 ## Attachments take a separate path
 
-Photos on notes and contacts, and the files in Drive, are large and binary, so they sit outside the
-sealed-object set entirely. Each attachment has its own key, stored inside the
-owning note's or card's plaintext, and is sliced into independently sealed chunks. Attachments are never
+Photos on notes and contacts, the files in Drive, and the transcripts and media
+of imported chats are large and binary, so they sit outside the sealed-object set
+entirely. Each attachment has its own key, stored inside the plaintext of the
+object that owns it, and is sliced into independently sealed chunks. Attachments are never
 committed to a manifest, never re-encrypted on rotation, and never pulled by the
 eager change feed.
 
 ```mermaid
 flowchart LR
-    note["Note or card payload<br/>holds attachment key + hash"]
+    note["Owning payload (note, card,<br/>Drive file, chat part)<br/>holds attachment key + hash"]
     create["POST /attachments<br/>(reserve quota)"]
     upload["PUT chunk[i]<br/>4 MiB, sealed, AAD binds id+index+count"]
     commit["POST /commit"]
@@ -238,7 +239,9 @@ key.
 
 A Drive file is a small sealed object (name, folder, key and hash) that points at one
 of these blobs, so the server sees the same thing as for a photo. Up to 4 GiB per
-file is allowed, against 200 MiB for a note or card.
+file is allowed, against 200 MiB for a note or card. An imported conversation
+works the same way: each part of it is a small object naming a transcript blob
+and the media blobs its messages refer to; see [Messages](Messages).
 
 Because the server is content-blind it cannot know which attachments an object
 still references, so orphan cleanup is driven entirely by the client

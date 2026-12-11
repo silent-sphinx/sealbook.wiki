@@ -19,15 +19,18 @@ Items are grouped into containers: **address books** for contacts, **calendars**
 for events, **notebooks** for notes, **collections** for bookmarks, **task lists**
 for tasks. A new account gets one of each, and you can make more at any time.
 
+Files and imported chats live in the same vault, sealed the same way, and have
+pages of their own: [Drive](Drive) and [Messages](Messages).
+
 ## The trash
 
 Deleting anything, from any client, moves it to the trash rather than removing
-it. Each tab has its own **Trash** (in the sidebar on the web, in the menu on
-Android, and `sealbook trash` in the CLI), listing what was deleted from it,
-newest first.
+it. Each tab has its own **Trash** (in the sidebar on the desktop, in the menu on
+Android, and `sealbook trash` in the CLI), listing what was
+deleted from it, newest first.
 
 - **Containers go in whole.** Deleting a notebook, address book, calendar,
-  collection or task list takes everything in it along, and so does deleting a
+  collection, task list or Drive folder takes everything in it along, and so does deleting a
   note or task with others under it. The trash lists the container once, with a
   count of what it holds.
 - **Restore** puts an item back where it was. If the container or parent it
@@ -54,8 +57,8 @@ Dates such as birthdays can be partial. If you know someone's birthday but not
 the year, you can say so, rather than inventing a year and remembering that you
 invented it.
 
-The web client can also attach a photo, which is cropped and resized in your
-browser before it is encrypted.
+The desktop app can also attach a photo, which is cropped
+and resized on your device before it is encrypted.
 
 ### Address books
 
@@ -65,7 +68,8 @@ on its own.
 
 ### Richer profiles
 
-The web client and the Android app can keep much more than contact details, if you want it to: how
+The desktop app and the Android app can keep much more than
+contact details, if you want it to: how
 you met, interests, music and food, pets, career history, family and friends,
 relationships, and a timeline of life events.
 
@@ -93,7 +97,7 @@ properly rather than fudged:
 
 ### Repeating events
 
-The web client and the Android app handle repeating events: daily, weekly,
+The desktop app and the Android app handle repeating events: daily, weekly,
 monthly by date or by position in the month such as the third Thursday, and
 yearly. You can set an interval, for example every two weeks, and either an end
 date or a number of occurrences.
@@ -117,13 +121,13 @@ Within a notebook, notes form a **tree**: a note can sit underneath another one,
 so you can keep a topic and its sub-topics together instead of in one long flat
 list. Notebooks nest too: a notebook can sit inside another one.
 
-The web client has a proper editor with the usual formatting, lists, links, code
-blocks and tables. Tables can have merged cells, background shading and set row
+The desktop app has a proper editor with the usual
+formatting, lists, links, code blocks and tables. Tables can have merged cells, background shading and set row
 heights. Those extras are stored in a way other tools ignore cleanly, so a note
 with a formatted table still renders as an ordinary table in anything else that
 reads Markdown, without visible clutter.
 
-Notes are supported by the web client, the Android app and the CLI.
+Notes are supported by every client.
 
 ## Bookmarks and collections
 
@@ -144,8 +148,7 @@ question that this account holds that address, which is exactly the thing the
 vault exists to prevent. The title is whatever you type, defaulting to the
 address itself.
 
-Bookmarks are supported by the web client, the Android app and the CLI. The
-Firefox extension saves the page you are on as a bookmark in one click. Because
+Bookmarks are supported by the desktop app, the Android app and the CLI. Because
 every client ignores object types it does not recognise, a client that predates
 bookmarks syncs the rest of the vault normally and leaves them alone.
 
@@ -162,27 +165,30 @@ inside it, and deleting a task takes its subtasks with it.
 Ticking off a **repeating task** does not mark it done. It stays open and moves
 to its next date, counted from the day it was first due, and any subtasks you
 had ticked are reopened, so a checklist starts fresh each time. A repeat that has
-run its course is marked done instead. The web client and the Android app offer
-an undo straight afterwards.
+run its course is marked done instead. The desktop app and the Android app offer an
+undo straight afterwards.
 
-Tasks are supported by the web client, the Android app and the CLI. All three
+Tasks are supported by every client. All of them
 call the same code for what a tick, a move or a delete writes, so they cannot
 disagree.
 
 ## Importing your existing data
 
-The web client and the Android app both import:
+The desktop app and the Android app both import:
 
 - **Contacts** from vCard (`.vcf`), which is what Apple Contacts, Google
   Contacts, Outlook and Android export, and from CSV, which is what
   spreadsheets and Thunderbird export.
 - **Calendars** from `.ics`, which almost every calendar application exports.
-- **Notes** from Markdown, plain text, and its own JSON format.
+- **Notes** from Markdown, plain text, and its own JSON format. The desktop app
+  also takes a whole folder, and its sub-folders become notebooks.
 - **Tasks** from a Sealbook task file, or a JSON list of tasks, into one list
   you choose. Subtasks stay under their parents.
 - **Bookmarks** from the HTML file every major browser exports, or a Sealbook
   bookmark file, with a choice of which of the browser's folders become
   collections.
+
+Chat history comes in through [Messages](Messages), on the desktop app.
 
 The CLI imports the same files through the same code, with
 `sealbook contacts import`, `calendar import`, `notes import`, `tasks import`
@@ -197,13 +203,16 @@ principle that nothing in something you paste should be silently destroyed.
 
 ## Exporting
 
-From the web client you can export:
+From the desktop app you can export:
 
 - Contacts as vCard, CSV or JSON.
 - Calendars as `.ics`.
 - Notes as Markdown or JSON.
 - Tasks as a Sealbook task file, which the Android app exports too.
-- Bookmarks as a Sealbook bookmark file, which the Android app exports too.
+- Bookmarks as a Sealbook bookmark file, which the Android app exports too. The
+  desktop app and the CLI can also write the HTML file browsers import.
+- A conversation from [Messages](Messages), on the desktop app, as text, CSV or
+  JSON with its files.
 
 For contacts and notes, **JSON is the complete one.** vCard, CSV, `.ics` and
 Markdown are readable by other software, which also means they can only carry
@@ -230,8 +239,8 @@ sealbook contacts update --id <uuid> --name "Ada Lovelace"
 ```
 
 What the CLI cannot do is set everything: it has no flags for a contact's social
-accounts, photo or most dates, and it cannot make a repeating event. Use the web
-client or the Android app for those. See the [CLI reference](CLI).
+accounts, photo or most dates, and it cannot make a repeating event. Use the
+desktop app or the Android app for those. See the [CLI reference](CLI).
 
 ## Limits
 
@@ -241,10 +250,13 @@ client or the Android app for those. See the [CLI reference](CLI).
 | Items per account | 50,000 |
 | Total stored per account | 64 MiB |
 | Devices per account | 16 |
+| One attached file | 200 MiB on a note or contact, 4 GiB in Drive |
 
 The per-account figures are set by whoever runs the server and can be raised;
 see [Storage limits](Deployment-and-Configuration#storage-limits). The 8 MiB
-per item is fixed.
+per item and the file sizes are fixed. Attached files, Drive files and message
+history do not count towards the 64 MiB; they have limits of their own, unlimited
+unless the server sets them.
 
 Sizes are rounded up before encryption, so the server sees roughly how large
 something is but not exactly. A small contact and a slightly larger one look
@@ -259,7 +271,10 @@ Two different things are worth backing up, and they protect against different
 problems:
 
 - **An export from your client** protects you from losing your account, your
-  phrase, or your trust in the software. You can read it without Sealbook.
+  phrase, or your trust in the software. You can read it without Sealbook. The
+  whole-account export does not include attached files, Drive files or message
+  history, so keep copies of those yourself: download them, or export a
+  conversation from Messages.
 - **A server backup** protects the server's data from disk failure. It is
   encrypted, so it is only useful to someone who still has their credentials.
   See [Backups](Deployment-and-Configuration#backups).

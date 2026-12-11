@@ -53,8 +53,9 @@ makes synchronisation work at all.
 - The IP addresses your devices connect from. The rate limiter needs them.
 - That a recovery happened, and that a key rotation happened.
 - Which object is your account settings, and how often it changes. The default
-  address book, notebook, calendar, bookmark collection and task list, and the
-  settings object, are stored under fixed ids, so the server can tell them from
+  address book, notebook, calendar, bookmark collection, task list, Drive root
+  folder and messages collection, and the settings object, are stored under
+  fixed ids, so the server can tell them from
   the rest even though it cannot read them.
 - Which usernames exist. Registration and a username change answer "username
   taken", so anyone who can reach the port can test whether a name is in use.
@@ -159,8 +160,12 @@ or a device can attack it offline** in both. Argon2id makes each guess expensive
 but a guessable password is guessable:
 
 - the OPAQUE record the server stores for your account, and
-- on the web client and the Firefox extension, the device's at-rest record,
-  which is sealed under a key derived from the password. The Android app keeps
+- on the desktop app, the device's at-rest record, which is sealed under a key
+  derived from the password and covers its whole copy of the vault. Its caches of attached
+  files are encrypted too, Drive and message files as the encrypted chunks the
+  server holds.
+  Touch ID unlock, when turned on, keeps the password itself on the Mac, sealed to a
+  Secure Enclave key that needs an enrolled fingerprint for every use. The Android app keeps
   its record under a key in the Android keystore, and the CLI under one in the
   operating system's keychain, so neither depends on the password.
 
@@ -245,7 +250,7 @@ requires.
 
 A mismatch is either a hard stop or a warning. A protocol this build does not
 speak, an object cipher, signature suite, key wrap or password KDF it cannot
-interoperate with, or (on the native clients) a server reporting that it does not
+interoperate with, or a server reporting that it does not
 require the post-quantum key exchange, all stop the flow before anything is sent.
 A looser sign-in policy, an unfamiliar recovery method, or a field the server left
 out is surfaced as a warning instead, so a legitimately different self-hosted
@@ -257,14 +262,9 @@ catches an honestly misconfigured server before you trust it. The guarantees a
 hostile server cannot fake are the ones above: the TLS handshake, the pinned
 certificate, and the roster and manifest checks.
 
-The native clients, the CLI and Android, run the TLS handshake themselves, so they
-require X25519MLKEM768 at the handshake and refuse a server that does not
-negotiate it. The web app and the Firefox extension hand TLS to the browser, which
-does not let a page require a key exchange or read the certificate. There the
-preflight asserts the advertised profile and otherwise relies on the browser's own
-certificate validation and on the roster and manifest checks, so a server
-reporting that it does not require the post-quantum key exchange is a warning
-there rather than a refusal.
+Every client, the desktop app, Android and the CLI, runs the TLS handshake
+itself, so it requires X25519MLKEM768 at the handshake and refuses a server
+that does not negotiate it.
 
 ## Post-quantum posture
 
@@ -306,12 +306,6 @@ Things Sealbook does not and cannot defend against:
   reads your vault, and no server-side property changes that.
 - **A compromised client build.** If the code running on your device is not the
   code in these repositories, none of the above holds.
-- **Where the web app comes from.** Whoever serves the web app's JavaScript can
-  change it to read the vault of anyone who loads it. A server that hosts its own
-  web client is therefore trusted with more than the table above says, for the
-  people who use that client. Host the web client apart from the server, or accept
-  that a compromised host compromises web users. The native clients and the
-  extension are not served this way.
 - **Losing every enrolled device and your phrase.** There is no third path. The
   server cannot help; it has no form of your key that it can open, and the
   password alone opens nothing.

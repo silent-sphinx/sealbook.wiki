@@ -296,9 +296,10 @@ and carries on: re-sealing a vault without it would delete it.
 
 ## Attachments
 
-Photo and file bytes never join the sealed-object set. Each attachment has its own key
-(`adk`), stored in the owning note's or card's plaintext, so rotation never
-touches a chunk and the change feed never pulls one.
+Photo, file and message-archive bytes never join the sealed-object set. Each
+attachment has its own key (`adk`), stored in the plaintext of the object that
+owns it (a note, card, Drive file or chat part), so rotation never touches a
+chunk and the change feed never pulls one.
 
 ```mermaid
 sequenceDiagram
@@ -314,7 +315,7 @@ sequenceDiagram
     end
     D->>S: POST /v2/attachments/challenge
     D->>S: POST …/commit { auth }
-    D->>S: Write the note or card holding adk + contentHash
+    D->>S: Write the object holding adk + contentHash
     Note over D: Later, on read
     D->>S: GET …/chunks/{i}
     Note over D: Roll per-chunk SHA-256 with the count.<br/>Must equal contentHash or the download is refused,<br/>then truncate to the real byte size.
@@ -327,6 +328,11 @@ chunking. A bearer token alone cannot create, commit or delete an attachment.
 Nor can it upload a chunk: each chunk PUT must carry the upload secret that the
 signed create returned. The server keeps only its hash, and drops that at
 commit.
+
+Both are rate limited per account: 3,000 challenges in any five minutes, and
+6,000 attachment requests a minute. A file costs two challenges, and two more for
+its preview. A client that is told it is rate limited waits and tries again,
+with a new challenge each time, since a challenge is single use.
 
 A large upload can be interrupted and resumed. Re-declaring a pending id issues a new
 upload secret, and `GET …/attachments/{id}` lists the chunks the server already holds,
