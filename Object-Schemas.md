@@ -262,13 +262,32 @@ payload but in the transcripts its parts name.
 | --- | --- |
 | `title`\*, `createdAt`\*, `updatedAt`\* | |
 | `source`\* | `{ format, key, importedAt[] }`. `format` is `whatsapp`, `telegram`, `instagram`, `sms-backup` or `csv`; `key` is the thread's identity in that app, which is how a later import of the same thread finds it |
-| `participants`\* | Array of `{ id, name, alias, addresses, contactId, isSelf }`. `id` is unique within the conversation and is what a message's `from` names; `name` is as the export gave it, `alias` what you call them; `contactId` links a Card. Unknown keys in an entry ride through |
+| `participants`\* | Array of `{ id, name, alias, addresses, contactId, isSelf, sameAs }`. `id` is unique within the conversation and is what a message's `from` names; `name` is as the export gave it, `alias` what you call them; `contactId` links a Card. `sameAs` is `<conversationId>/<participantId>`, who this person is in a merged thread; absent means someone else. Unknown keys in an entry ride through |
 | `collectionId` | The ChatCollection it is filed in. Missing reads as the default, `…0008` |
+| `mergedInto` | Id of the conversation this one is merged into, set on the one being merged in and never on the one kept, so two devices merging into one thread cannot collide. See [Merged threads](#merged-threads) |
 | `platform` | The app it came from, when you said: a known key (`whatsapp`, `signal`, `telegram`, `sms`, `imessage`, `messenger`, `instagram`, `discord`, `slack`, `email`) or a name you typed, at most 40 characters |
 | `timeZone` | IANA zone that message times without an offset are in |
 | `messageCount`, `mediaCount`, `firstAt`, `lastAt` | Summaries, so a list needs no transcript |
 | `lastPreview` | At most 120 characters of the last message |
 | `color` | |
+
+#### Merged threads
+
+A merged thread is computed on read; no part or transcript changes. Readers use
+core's `chat_thread` functions:
+
+- `mergedInto` is followed transitively. A loop or a missing target reads as
+  unmerged.
+- Title, colour, collection, platform and `timeZone` come from the kept
+  conversation. Counts are summed, and `firstAt`, `lastAt` and `lastPreview` come
+  from all of them.
+- `seq`, `replyTo` and `replaces` are unique only within one conversation, so each
+  is read as `source << 40 | seq`, where the kept conversation is source 0 and the
+  rest follow in id order.
+- A host must convert every `at` to an instant, using that conversation's own
+  `timeZone`, before comparing messages from two sources.
+- Messages are hidden as repeats only between sources from the same app, matched
+  on minute, person, kind and text, one for one.
 
 ### ChatPart
 
@@ -411,7 +430,10 @@ No type writer owns it: an ordinary edit carries it through, and only core's
 `trash_write` and `trash_restore_write` set or clear it. An item is hidden
 while it, an item it sits under (`parentId`), or its container is stamped. A
 conversation's collection counts as its parent, so restoring a conversation
-whose collection is still in the trash brings it back at the top level.
+whose collection is still in the trash brings it back at the top level. A merged
+conversation's parent is the one it is merged into, in place of its collection,
+so it is hidden and purged with it; restoring it while that one stays in the
+trash removes `mergedInto`.
 The rules are core's `trash` module, and `payloads/trash.json` holds every
 client to them.
 

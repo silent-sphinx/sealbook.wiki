@@ -78,6 +78,40 @@ conversation that has pictures, videos or other files. Nothing is copied to show
 it, so it takes no space and no item slots. **Copy to Drive** makes an ordinary
 Drive file of one.
 
+## Merging threads
+
+One person often ends up in several threads: WhatsApp and SMS, a chat renamed in
+its app, or the same chat imported from two kinds of export. Tick two or more
+conversations and choose **Merge…**, or open one and choose **Merge with…** in
+Details. You then pick:
+
+- which thread to keep. The merged one has its name, colour, collection, app and
+  time zone;
+- who is who. Each person in the other threads is either one of the kept
+  thread's people or someone else. Sealbook suggests an answer from names, phone
+  numbers, addresses and linked contacts.
+
+The threads then read as one: one row in the list, messages in time order, one
+folder in Drive and one export. Where they come from different apps, each message
+says which. Renaming a person or linking a contact applies to every thread behind
+them.
+
+**Repeats** are hidden when two merged threads from the same app hold a message
+with the same time to the minute, sender and text. The same words sent by
+WhatsApp and by SMS are two messages and both show. Repeat hiding needs the right
+time zone and the right person pairing, and two copies whose text differs, as a
+JSON and an HTML export of one thread can, show twice. The message count includes
+hidden repeats.
+
+**Merging changes no messages.** Nothing is rewritten or uploaded again, so it
+works offline. **Unmerge**, beside a thread under Merged from in Details, takes
+it back out as it was. Importing one of the chats again still adds to the
+thread it came from. A version of Sealbook from before merging shows the threads
+separately.
+
+Deleting a merged thread moves all of it to the trash. A merged export writes
+times in UTC.
+
 ## Exporting
 
 Export writes a conversation into a new folder you choose, as plain text, CSV or
