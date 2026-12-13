@@ -16,7 +16,7 @@ Choose **Import messages** and pick an export file or folder. Sealbook reads:
 | --- | --- |
 | WhatsApp | The `.txt` chat export, or the `.zip` with media |
 | Telegram | `result.json`, its folder, or a zip of it (Telegram Desktop's JSON export) |
-| Instagram | The JSON download of your information, as a zip or folder, or one thread's `message_N.json` |
+| Instagram | The download of your information, as a zip or folder, or one thread's `message_N.json` or `message_N.html`. Choose JSON when you can (see below) |
 | SMS Backup & Restore | The `.xml` backup, including MMS pictures |
 | Anything else | A `.csv` file, with a step to say which column holds the time, sender and text |
 
@@ -42,6 +42,13 @@ conversation appears only once all of it is stored.
 thread by its identity in the app it came from, skips messages it already has,
 and adds anyone new to the people list. A message that comes back longer or
 edited is shown in place of the original rather than twice.
+
+**Instagram in JSON or HTML.** Both can be imported, but JSON says more. The HTML
+has times only to the minute and in no stated time zone, so you are asked for
+one, and it must have been exported in English for its dates to be read. Reactions
+are not imported from either. Keep to one format for a thread: importing it from
+HTML and again from JSON can add its messages twice, because their times are
+written differently. If a download holds both, the JSON is used.
 
 Limits: an export of up to 256 MiB is read whole (SMS backups are read as a
 stream, so they can be larger), with at most a million messages and 1,000 people
