@@ -13,7 +13,7 @@ whatever it has no flag for, as stored.
 
 ## Running it
 
-With Rust 1.88 or newer:
+With Rust 1.89 or newer:
 
 ```bash
 cargo run -p sealbook-cli -- --help

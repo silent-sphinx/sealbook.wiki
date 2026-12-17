@@ -102,7 +102,7 @@ Device secrets are kept in Android's secure storage.
 ## The CLI
 
 The CLI ships in the main [sealbook](https://github.com/silent-sphinx/sealbook)
-repository. You need Rust 1.88 or newer:
+repository. You need Rust 1.89 or newer:
 
 ```bash
 cargo run -p sealbook-cli -- --help

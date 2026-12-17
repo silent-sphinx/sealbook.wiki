@@ -324,7 +324,7 @@ from your password manager and delete that afterwards.
 
 ## Running from source
 
-For development, install Rust 1.88 or newer, which is the minimum the crates
+For development, install Rust 1.89 or newer, which is the minimum the crates
 declare, and run:
 
 ```bash
@@ -336,5 +336,5 @@ The server listens on `https://127.0.0.1:8443`, creates `sealbook.db`, `tls/`,
 key. This mode is for development, not production.
 
 Building the whole workspace needs 1.91, which the Android bindings' own
-dependencies require. The server and the CLI build on 1.88, and
-`sealbook-vault`, which the desktop app uses, on 1.89.
+dependencies require. The server, the CLI and `sealbook-vault`, which the
+desktop app uses, build on 1.89.
