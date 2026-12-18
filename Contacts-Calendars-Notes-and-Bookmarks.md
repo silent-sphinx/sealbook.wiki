@@ -179,6 +179,10 @@ The desktop app and the Android app both import:
 - **Contacts** from vCard (`.vcf`), which is what Apple Contacts, Google
   Contacts, Outlook and Android export, and from CSV, which is what
   spreadsheets and Thunderbird export.
+  Apple's custom labels and dates are kept. A phone, email or address labelled
+  "Cottage" keeps that label, and a birthday saved without a year stays
+  without one. A vCard line with no place in a Sealbook contact, such as a web
+  address or a category, is not imported, and the import does not say so yet.
 - **Calendars** from `.ics`, which almost every calendar application exports.
 - **Notes** from Markdown, plain text, and its own JSON format. The desktop app
   also takes a whole folder, and its sub-folders become notebooks.
