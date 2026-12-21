@@ -245,10 +245,14 @@ written back exactly as stored.**
 
 ### DriveFile
 
-`name`\*, `folderId`\*, `file`\*, `createdAt`\*, `updatedAt`\* and `preview`. `file` is an
+`name`\*, `folderId`\*, `file`\*, `createdAt`\*, `updatedAt`\*, `preview` and
+`modifiedAt`. `file` is an
 [Attachment](#attachment) record for the content; `preview` is a second one for a
 small JPEG shown in grid views (about 320 px, no EXIF), kept as a blob of its own so
-the object stays small. Two files in one folder may share a name, because two devices
+the object stays small. `modifiedAt` is when the content last changed on the device it
+came from, where `updatedAt` also moves with a rename; it is absent when that was not
+known. It belongs to the content as `preview` does: a rename keeps it, and new content
+without a date removes it. Two files in one folder may share a name, because two devices
 can upload offline. A `folderId` that is missing or points at a purged folder reads as
 the top of the drive. The root folder, id `…0007`, is never shown, renamed, moved or
 trashed.

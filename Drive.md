@@ -10,8 +10,17 @@ everything else. It is on Android and the desktop app.
   files (`._name`, `.DS_Store`) are left out.
 - Uploading a file that its folder already holds, with the same name and
   contents, is skipped rather than stored twice.
+- A file that arrives where its name is taken is kept beside the other with a
+  number, as `notes (2).txt`. Nothing is replaced. On desktop this also covers
+  moving and restoring, and folders.
 - Browse as a list or a grid of image previews. Sort by name, date or size. On
   desktop, search the whole drive or only the current folder.
+- On desktop, narrow a search by type, by date last changed and by size, or use
+  those filters with no search text to find files anywhere in the drive.
+- A file uploaded from the desktop app keeps the date its contents last changed.
+  Desktop shows, sorts and filters by that date, and a copy it saves has it too.
+  Files stored without one go by when they were last renamed or moved, or else
+  uploaded.
 - Rename, move and trash files and folders. Trash works like the rest of Sealbook:
   a folder takes what is inside it, and restoring brings it back.
 - On desktop, select several items to move or trash them together, drag them
@@ -20,8 +29,10 @@ everything else. It is on Android and the desktop app.
 - Folders and file names sync to every device. File contents download when you open
   them, so a phone does not fill up with a large library.
 - Files may be up to 4 GiB. Uploads go up in 4 MiB pieces and can resume after a
-  dropped connection. The desktop shows a summary of uploads in progress, with
-  a way to cancel them all.
+  dropped connection. The desktop app sends up to three files at once, of which
+  one may be larger than 4 MiB. It shows a summary of uploads in progress, with
+  a way to cancel them all. An upload or download that fails stays in the list
+  to be retried; a retried download goes to the folder first chosen for it.
 
 ## What the server can and cannot see
 
@@ -55,6 +66,15 @@ would a download.
 Names come from other devices, so they are cleaned before being written to disk, and
 right-to-left override characters are shown instead of applied. Opening a program
 (for example `.apk`, `.sh` or `.exe`) asks first.
+
+## Opening files offline
+
+The desktop app keeps the files you open or download, still encrypted, so it can
+open them again without the server. A green arrow in a circle marks these files
+in the list and the grid, and Properties shows **Offline: Available**.
+
+It keeps up to 1 GiB and drops the files used longest ago first, so a mark can go
+away. A file you uploaded is marked once you have opened it on this device.
 
 ## Messages media
 
