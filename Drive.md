@@ -14,19 +14,23 @@ everything else. It is on Android and the desktop app.
   number, as `notes (2).txt`. Nothing is replaced. This covers uploads, moves
   and restores, and folders too. Renaming an item, or making a new folder, under
   a name that is taken is refused instead.
-- Browse as a list or a grid of image previews. Sort by name, date or size. On
-  desktop, search the whole drive or only the current folder.
-- On desktop, narrow a search by type, by date last changed and by size, or use
-  those filters with no search text to find files anywhere in the drive.
+- Browse as a list or a grid of image previews. Sort by name, date, size or kind,
+  in either direction. Search the whole drive or only the current folder and
+  those inside it.
+- Narrow a search by type, by date last changed and by size, or use those filters
+  with no search text to find files anywhere in the drive. Opening a folder clears
+  them.
+- Give a top-level folder a colour, which everything inside it shows, and see an
+  item's properties: its size, where it is and when it changed, or what a folder
+  holds in all.
 - An uploaded file keeps the date its contents last changed, on Android when the
-  app it was picked from gives one. Both apps show and sort by that date.
-  Desktop also filters by it, and a copy desktop saves has it too. Files stored
-  without one go by when they were last renamed or moved, or else uploaded.
+  app it was picked from gives one. Both apps show, sort and filter by that date,
+  and a copy desktop saves has it too. Files stored without one go by when they
+  were last renamed or moved, or else uploaded.
 - Rename, move and trash files and folders. Trash works like the rest of Sealbook:
   a folder takes what is inside it, and restoring brings it back.
 - On desktop, select several items to move or trash them together, drag them
-  between folders, give a folder a colour, see an item's properties, and
-  download a whole folder.
+  between folders, and download a whole folder.
 - Folders and file names sync to every device. File contents download when you open
   them, so a phone does not fill up with a large library.
 - Files may be up to 4 GiB. Uploads go up in 4 MiB pieces and can resume after a
