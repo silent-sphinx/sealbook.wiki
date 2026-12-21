@@ -62,7 +62,8 @@ fetching more, but it does not re-encrypt files already stored.
 
 ## Viewing and opening files
 
-Both apps show pictures and text files inside Sealbook. The desktop app also
+Both apps show pictures and text files inside Sealbook, and go from one to the next
+in the list. On Android, swipe between them. The desktop app also
 plays audio and video, and its Overview has a card of recent files.
 
 Anything else is opened in another app. "Open" decrypts a copy into a private
@@ -79,12 +80,14 @@ right-to-left override characters are shown instead of applied. Opening a progra
 
 ## Opening files offline
 
-The desktop app keeps the files you open or download, still encrypted, so it can
-open them again without the server. A green arrow in a circle marks these files
-in the list and the grid, and Properties shows **Offline: Available**.
+Both apps keep the files you open or download, still encrypted, so they can open
+them again without the server. A green arrow in a circle marks these files in the
+list and the grid, and Properties shows **Offline: Available**.
 
-It keeps up to 1 GiB and drops the files used longest ago first, so a mark can go
-away. A file you uploaded is marked once you have opened it on this device.
+Desktop keeps up to 1 GiB and Android up to 512 MiB. The files used longest ago are
+dropped first, so a mark can go away. A file you uploaded is marked once you have
+opened it on this device. On Android, locking the app keeps these files and signing
+out deletes them.
 
 ## Messages media
 
