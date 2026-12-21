@@ -44,6 +44,38 @@ everything else. It is on Android and the desktop app.
   to cancel them all. An upload or download that fails stays in the list to be
   retried; a retried download goes to the place first chosen for it.
 
+## Transfers in the background on Android
+
+Uploads and downloads carry on when you leave the app, turn the screen off or close
+the app. A notification shows how far they are, with a Pause button. It gives the
+number of files and never their names. If the network goes, uploads wait for it. A
+download fails and can be retried.
+
+**Locking stops them**, whether you lock Sealbook or the auto-lock does. A piece that
+is already on its way may take up to 10 seconds more, and then nothing that can reach
+your account is left in memory. The auto-lock still runs after you close the app, so
+for a long upload choose a longer time under **Unlock** in the account settings.
+Uploads that were stopped are kept, and a notification says how many. They carry on
+after the next unlock and send only what is missing. Downloads are not kept.
+
+- If you close the app with nothing transferring, it locks at once. With a transfer
+  running, it locks when the last one ends or the auto-lock is due, whichever comes
+  first. Either way, opening it again asks for your password or fingerprint.
+- Uploads also carry on after the app was ended or the phone restarted, once you
+  unlock.
+- If an upload waits for more than 24 hours, the server drops what it had, and it
+  starts from the beginning.
+- If the file was changed or deleted in the meantime, the upload starts again or
+  fails. It never joins two versions.
+- Some apps give Sealbook a file for one use only. Its upload is lost if Sealbook
+  locks or is ended before it finishes.
+- Android 15 and later allow 6 hours of this in any 24. At the limit transfers pause
+  and a notification says so. Opening the app continues them.
+- Signing out drops unfinished uploads. Changing your password keeps them.
+
+What is kept for an unfinished upload includes that file's key. It is encrypted
+under a key in the Android keystore and left out of phone backups.
+
 ## What the server can and cannot see
 
 It cannot see names, folders, file types or contents. Each file is sealed under its
@@ -98,8 +130,7 @@ makes an ordinary Drive file of one item.
 
 ## What is not there yet
 
-Background transfers on Android that survive closing the app, and audio and
-video playback on Android.
+Audio and video playback on Android.
 
 See [Object schemas](Object-Schemas#drivefile) for the format and
 [Protocol flows](Protocol-Flows#attachments) for the transfer.
