@@ -29,8 +29,10 @@ everything else. It is on Android and the desktop app.
   were last renamed or moved, or else uploaded.
 - Rename, move and trash files and folders. Trash works like the rest of Sealbook:
   a folder takes what is inside it, and restoring brings it back.
-- On desktop, select several items to move or trash them together, drag them
-  between folders, and download a whole folder.
+- Select several items to move or trash them together, or to see their total size.
+  On Android, hold an item to start selecting. A move or a trip to the trash can be
+  undone from the message that reports it.
+- On desktop, drag items between folders, and download a whole folder.
 - Folders and file names sync to every device. File contents download when you open
   them, so a phone does not fill up with a large library.
 - Files may be up to 4 GiB. Uploads go up in 4 MiB pieces and can resume after a
