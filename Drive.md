@@ -5,9 +5,10 @@ everything else. It is on Android and the desktop app.
 
 ## Using it
 
-- Upload files, or on desktop a whole folder, which recreates its sub-folders.
-  On desktop you can also drop files and folders onto the window. macOS sidecar
-  files (`._name`, `.DS_Store`) are left out.
+- Upload files, or a whole folder, which recreates its sub-folders and fills any
+  that are there already. On desktop you can also drop files and folders onto the
+  window. macOS sidecar files (`._name`, `.DS_Store`) are left out, and a notice
+  says so when anything else could not be read.
 - Uploading a file that its folder already holds, with the same name and
   contents, is skipped rather than stored twice.
 - A file that arrives where its name is taken is kept beside the other with a
@@ -32,7 +33,9 @@ everything else. It is on Android and the desktop app.
 - Select several items to move or trash them together, or to see their total size.
   On Android, hold an item to start selecting. A move or a trip to the trash can be
   undone from the message that reports it.
-- On desktop, drag items between folders, and download a whole folder.
+- Download a whole folder, or everything selected, to a folder you choose. It keeps
+  its sub-folders, and a file that fails does not stop the rest.
+- On desktop, drag items between folders.
 - Folders and file names sync to every device. File contents download when you open
   them, so a phone does not fill up with a large library.
 - Files may be up to 4 GiB. Uploads go up in 4 MiB pieces and can resume after a
