@@ -336,6 +336,7 @@ when true) and `trashedAt`. Beyond that:
 | `features`\* | One boolean per feature: `contacts`, `calendar`, `notes`, `bookmarks`, `tasks`, `drive`, `chats`. At least one on. A flag from a later build rides through |
 | `contactMode`\* | `basic` or `detailed` |
 | `accent`\* | `blue`, `cyan`, `green`, `amber`, `rose`, `purple` |
+| `displayName` | What the apps call the person when greeting them, 1 to 64 characters. Absent until they choose one |
 
 ### DeviceLabel
 

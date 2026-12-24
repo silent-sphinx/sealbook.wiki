@@ -14,7 +14,7 @@ The CLI needs a connection for everything.
 | --- | --- |
 | Creating, editing and deleting contacts, events, notes, bookmarks, tasks and their containers | Adding photos or files to a note or a contact, and deleting them |
 | Renaming, moving and trashing Drive files and folders, and organising conversations in Messages | Uploading Drive files, and opening or downloading one this device does not hold; importing messages |
-| Account preferences: which features are on, the accent, the contact mode | Pairing, approving or removing a device |
+| Account preferences: your name, which features are on, the accent, the contact mode | Pairing, approving or removing a device |
 | Reading everything this device last saw. On desktop this includes opening [Drive files marked as available offline](Drive#opening-files-offline) | Changing your password or account name, new recovery words |
 | | Importing, exporting, and deleting the account |
 

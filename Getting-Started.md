@@ -87,6 +87,20 @@ process. Only ever enter a code shown on the device you are adding. Full
 instructions are in
 [Devices and pairing](Devices-and-Pairing).
 
+## Choose what Sealbook calls you
+
+Setup asks for your name when you create an account in the desktop or Android
+app. It is optional. If you give one, the app greets you with it on every device.
+You can add, change or remove it later under **Settings > Your name**. The name is
+encrypted with the rest of your vault, so the server cannot read it, and it does
+not change the username you sign in with.
+
+Your initials in the app come from the name too. The lock screen shows your
+username, because it cannot read the vault. To see your name there instead, turn
+on the lock screen switch on the same page. That keeps a copy of the name on that
+device, where anyone holding it can read it, and it is off until you choose it.
+Turning it off or signing out deletes the copy.
+
 ## Close registration
 
 If the server is yours, this is the last setup step. Once everyone who needs an

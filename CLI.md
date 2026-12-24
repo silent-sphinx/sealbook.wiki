@@ -676,7 +676,7 @@ sealbook settings feature tasks on
 `chats` (Messages). Switching one off hides it in the other clients; nothing is
 deleted. The last
 feature left on cannot be switched off. Settings written by a newer app, and the
-contact mode and accent colour, are kept as they were.
+name, contact mode and accent colour, are kept as they were.
 
 The CLI does not hide a feature that is off. A command for it prints a note on
 stderr and runs anyway, because the data is yours either way.

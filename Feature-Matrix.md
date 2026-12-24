@@ -26,7 +26,7 @@ rewriting them.
 | Search across the vault | Yes | Yes | Yes | One index in core ranks notes, tasks, bookmarks, events and contacts the same way on each, and Drive file names and conversations where the client has them. Each leaves out finished tasks, archived items and the contents of archived containers, the trash, and any feature switched off. Hidden containers stay searchable |
 | Attachments (contact files, note photos) | Yes | Yes | Yes, bar previews | Chunking, sealing and the hash check are core's. The CLI puts the `![name](attachment:id)` line in a note's body when it adds a photo, because the other clients drop a photo its note does not show. It records no thumbnail or image size |
 | Clean up orphaned attachments | Yes | Yes | Yes | The same core rule, including the grace period for uploads in progress. The CLI runs it with `attach sweep` |
-| Switch features on and off | Yes | Yes | Yes, bar display preferences | `settings feature` uses the same rule: the last feature on stays on, and flags a newer app wrote are kept. The CLI shows contact mode and accent but does not change them. A command for a feature that is off warns and still runs |
+| Switch features on and off | Yes | Yes | Yes, bar display preferences | `settings feature` uses the same rule: the last feature on stays on, and flags a newer app wrote are kept. The CLI shows the name, contact mode and accent but does not change them. A command for a feature that is off warns and still runs |
 | Edit while offline | Yes | Yes | No | Changes wait on the device and are merged with other devices' changes when sent; see [Offline editing](Offline-Editing). The CLI needs a connection |
 
 ## Account and devices
