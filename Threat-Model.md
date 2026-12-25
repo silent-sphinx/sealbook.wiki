@@ -59,10 +59,11 @@ makes synchronisation work at all.
   the rest even though it cannot read them.
 - Which usernames exist. Registration and a username change answer "username
   taken", so anyone who can reach the port can test whether a name is in use.
-  Login does not leak this: an unknown name and a wrong proof both get a decoy
-  of the same shape. If the names on your server are sensitive, set
-  `SEALBOOK_DISABLE_REGISTRATION=1` once your accounts exist, which stops the
-  check from being asked.
+  Login does not leak this: an unknown name gets a decoy of the same shape as a
+  real one. If the names on your server are sensitive, set
+  `SEALBOOK_DISABLE_REGISTRATION=1` once your accounts exist. That stops anyone
+  without an account from asking. Someone with one can still learn that a name is
+  taken by trying to change theirs to it.
 
 If hiding the *pattern* of your use from the person running the server matters
 to you, Sealbook does not do that. The person running the server is normally
