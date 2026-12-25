@@ -5,7 +5,7 @@ anyone running a server alongside clients they did not update at the same moment
 and for anyone changing the protocol later.
 
 The wire protocol is at version 2, the payload schema at 1.1 and the server
-database at 7. The envelope is still at 1.
+database at 8. The envelope is still at 1.
 
 ## What is versioned
 
@@ -14,7 +14,7 @@ database at 7. The envelope is still at 1.
 | Wire protocol | Reported by `GET /health/crypto`, checked by every client | `sealbook-v2` |
 | Sealed envelope | The first byte of every object's decrypted plaintext | `1` |
 | Payload schema | The `version` field inside each object's JSON | `1.1` |
-| Server database | SQLite's `user_version` header | `7` |
+| Server database | SQLite's `user_version` header | `8` |
 
 They are separate on purpose. The envelope framing can change without the HTTP
 routes changing; a payload can gain a field without either. A reader needs to
@@ -42,6 +42,7 @@ server carries an older database through every step on its first start:
 | 5 | Moves every chunk out of the database into files, then drops the old columns; see [Deployment and configuration](Deployment-and-Configuration#upgrading-from-a-version-that-kept-attachments-in-the-database) |
 | 6 | The per-account sweep floor that keeps older clients from deleting Drive files |
 | 7 | When a pending upload last received a chunk, so a large upload that is still moving is not reclaimed for its age |
+| 8 | Whose a deleted attachment file was and its size, so files kept for the grace period count towards a limit |
 
 The rotation is what moves each account's data forward. The first v2 client to
 sign in does it, and it:

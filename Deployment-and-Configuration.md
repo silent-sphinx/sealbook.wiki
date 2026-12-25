@@ -191,7 +191,7 @@ sizes as plain byte counts (`53687091200`, not `50G`), and leave a
 | `SEALBOOK_MAX_CONCURRENT_ROTATIONS` | `1` | Rotations allowed in flight. |
 | `SEALBOOK_MAX_ATTACHMENT_BYTES` | unlimited | Maximum attachment bytes per account. |
 | `SEALBOOK_MAX_ATTACHMENT_COUNT` | unlimited | Maximum attachments per account. |
-| `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | Retention period for deleted-object tombstones. |
+| `SEALBOOK_REVISION_RETENTION_DAYS` | `30` | How long older versions of changed objects stay in the change log. A device away for longer downloads the whole vault again. |
 | `SEALBOOK_FULL_INTEGRITY_CHECK` | unset | Set to `1` for an exhaustive SQLite check at startup. |
 | `RUST_LOG` | `sealbook_server=info` | Log level. |
 
@@ -264,7 +264,13 @@ usually the count). The server logs a warning at start when it is unlimited and 
 more than one account. Each account may also hold at most 16 unfinished uploads, and
 an unfinished upload is deleted 24 hours after its last chunk.
 
-**Upgrading.** The database schema moves to version 7 and cannot be moved back. Take
+Deleting an attachment frees its quota at once, but the server keeps the file for
+at least 48 hours. With `SEALBOOK_MAX_ATTACHMENT_BYTES` set, an account's stored
+and recently deleted files together may take up to twice the limit. Past that, an
+upload is refused with 507 and "recently deleted files still take up space" until
+the old files are removed. Allow for this when you size the disk.
+
+**Upgrading.** The database schema moves to version 8 and cannot be moved back. Take
 a backup first.
 
 ## Behind a reverse proxy
