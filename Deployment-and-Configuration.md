@@ -210,6 +210,12 @@ chmod 400 secrets/storage.key && sudo chown 10001 secrets/storage.key
 > secrets/storage.key` shows it). Without this key no
 > attachment can be recovered, from the server or from any backup.
 
+The server does not start if other users can read or change the key file, or if
+its group can change it. Mode `0400` or `0600` is best; `0440` also works, for a
+key owned by root and shared with the server through its group. Docker Swarm and
+Kubernetes make secrets readable by everyone by default, so set the mode where
+the secret is defined.
+
 In production the server refuses a key kept inside the data directory, because a
 copy of that volume would carry the key with the files. It never replaces a
 missing key once attachments exist.
