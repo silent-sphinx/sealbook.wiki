@@ -61,12 +61,14 @@ machines sharing one identity is not something the protocol expects to see.
 Two different behaviours here, and the difference is worth knowing because one
 of them looks like a bug when you first meet it.
 
-**Account commands prompt you.** `register`, `login`, `pair`, `phrase`,
-`account` and `devices` ask for your password on the terminal and do not echo it.
+**Account commands and whole-file ones prompt you.** `register`, `login`, `pair`,
+`recover`, `phrase`, `account`, `devices`, `export`, `import`, `contacts import`
+and `contacts export` ask for your password on the terminal and do not echo it.
+They use `SEALBOOK_PASSWORD` instead if it is set.
 
-**Data commands do not prompt.** Every other command, from `contacts` and
-`tasks` to `search`, `export` and `import`, signs in with the password from the
-environment, and stops with this if it is missing:
+**Other data commands do not prompt.** The rest, from `contacts list` and `tasks`
+to `search`, sign in with the password from the environment, and stop with this
+if it is missing:
 
 ```text
 set SEALBOOK_PASSWORD to sign in
@@ -191,9 +193,10 @@ be undone. It asks you to type the account name back and then for the password;
 there is no `--yes`. Afterwards this machine's state file and its keychain entry
 are removed.
 
-Each of these commands signs in once. The server allows 30 sign-ins per
-account name, and 10 account changes per account, in any five minutes, so a
-script that runs many in a row can be told it is rate limited.
+Each of these commands signs in once. The server allows 5 sign-ins a minute for
+one account name from one address, 30 per account name in any five minutes, and
+10 account changes per account in any five minutes, so a script that runs many in
+a row can be told it is rate limited.
 
 ## Contacts
 
@@ -330,9 +333,10 @@ not post them; the desktop app and the Android app do.
 that window, and a repeating event appears once for each day it falls on there.
 Without them it lists each stored event once.
 
-`calendar remove` deletes the calendar **and every event in it**, as the other
-clients do, on every device. It refuses unless you pass `--yes`. `calendar
-export` writes an `.ics` file for one calendar, or for every event if you leave
+`calendar remove` moves the calendar **and every event in it** to
+[the trash](#the-trash), as the other clients do, on every device. With
+`--forever` it deletes them for good, and refuses unless you also pass `--yes`.
+`calendar export` writes an `.ics` file for one calendar, or for every event if you leave
 out `--calendar`, with the same code the other clients use. Without `--out` it
 prints to stdout.
 
@@ -703,24 +707,24 @@ you pass `--overwrite`, and `import` says how many it left.
 
 ## Scripting
 
-A worked example. Add every row of a CSV as a contact:
+A worked example. Add every contact in a CSV, then list them:
 
 ```bash
 read -rs SEALBOOK_PASSWORD && export SEALBOOK_PASSWORD
 export SEALBOOK_SERVER=https://sealbook.lan:8443
 
-tail -n +2 contacts.csv | while IFS=, read -r name email; do
-  sealbook --server "$SEALBOOK_SERVER" contacts put --name "$name" --email "$email"
-done
+sealbook --server "$SEALBOOK_SERVER" contacts import --file contacts.csv
+sealbook --server "$SEALBOOK_SERVER" contacts list
 ```
 
 Worth knowing before you build on this:
 
 - **Run commands one after another, not in parallel.** Each one writes the state
   file when it finishes, and two at once will tread on each other.
-- **Every command signs in separately**, so a loop of a thousand contacts is a
-  thousand sign-ins. For a bulk import, put them in a file and use
-  `contacts import`, `calendar import` or `notes import`, which sign in once.
+- **Every command signs in separately**, and the server allows 5 sign-ins a minute
+  for one account from one address. A loop that runs `contacts put` for each row
+  is refused after the fifth. Put the rows in a file and use `contacts import`,
+  `calendar import` or `notes import`, which sign in once.
 - **Output is plain text, not JSON.** `list` prints an id and then the record. If
   you are parsing it, parse the id and be prepared for the format to change.
 - Commands exit non-zero on failure, so `set -e` behaves as you would expect.
