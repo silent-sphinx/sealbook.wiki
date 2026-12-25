@@ -14,13 +14,17 @@ it.
 From the machine you are using, not from the server itself:
 
 ```bash
-curl -k https://sealbook.lan:8443/health
+nc -vz sealbook.lan 8443
 ```
 
-`ok` means the server is up and you can reach it. Anything else is a network,
-port or firewall problem rather than a Sealbook problem. The `-k` skips the
-certificate check, which is exactly what you are not allowed to skip in a real
-client, so this only tells you the port is answering.
+If that cannot connect, it is a network, port or firewall problem rather than a
+Sealbook problem. If it connects, the port is open, which says nothing yet about
+TLS or the certificate.
+
+> [!NOTE]
+> Do not judge the server by an ordinary `curl` or browser. Sealbook accepts only
+> a post-quantum handshake, and a tool without it, including the `curl` that comes
+> with macOS, reports a handshake failure from a healthy server.
 
 ### Does the certificate cover the address you are using?
 
@@ -38,24 +42,37 @@ copy. See [Certificates](Deployment-and-Configuration#certificates).
 
 ### What does the server require?
 
-Sealbook requires a post-quantum TLS handshake. To see exactly what the server
-asks of a client:
+Sealbook requires TLS 1.3 with the `X25519MLKEM768` key exchange. OpenSSL 3.5 or
+later can make that handshake, and shows the certificate the server presents:
 
 ```bash
-curl https://sealbook.lan:8443/health/crypto
+openssl s_client -connect sealbook.lan:8443 -groups X25519MLKEM768 </dev/null \
+  | openssl x509 -noout -fingerprint -sha256 -ext subjectAltName
 ```
 
-That shows what the server requires.
+That prints the certificate's fingerprint, to compare with the one the server
+logs, and the names and addresses it covers. "Failed to set groups" means your
+OpenSSL is too old, not that the server is at fault.
+
+With a `curl` that supports the key exchange, `/health/crypto` lists everything
+the server requires, and the server's version. `-k` skips the certificate check,
+so use it only to look:
+
+```bash
+curl -k https://sealbook.lan:8443/health/crypto
+```
 
 ### Is something terminating TLS in the middle?
 
-A reverse proxy or tunnel that terminates TLS and opens a new connection to
-Sealbook will not work. Sealbook checks the handshake from both ends on purpose,
-so that nothing in the middle can quietly weaken it.
+Clients and server both insist on the post-quantum handshake, so that nothing in
+the middle can quietly weaken it. A reverse proxy or tunnel that terminates TLS
+works only if it offers `X25519MLKEM768` to clients and uses it again on its own
+connection to Sealbook, with the server in `proxy` mode; see
+[Behind a reverse proxy](Deployment-and-Configuration#behind-a-reverse-proxy).
 
-Whatever sits in front of it has to pass the connection through untouched. For
-Tailscale specifically, that means `tailscale serve --tcp` and not `--https`;
-see [Self-hosting Sealbook](Self‐Hosting-Sealbook).
+Anything else has to pass the connection through untouched. For Tailscale
+specifically, that means `tailscale serve --tcp` and not `--https`; see
+[Self-hosting Sealbook](Self‐Hosting-Sealbook).
 
 ## Certificate errors
 
@@ -69,12 +86,17 @@ not found.). Check the CA certificate in the server settings.
 The phone does not trust the server's certificate. That message means the
 certificate is wrong or unknown, not that the handshake is unsupported.
 
-The app trusts what the phone already trusts, plus a certificate you add. Open
+The app trusts what the phone already trusts, unless you add a certificate for
+the server, which is then the only one it trusts there. Open
 the server settings from the login screen and use **Add CA certificate** to add
 your server's self-signed certificate, or your own CA's, after comparing its
 fingerprint with the one the server logs. If the server's certificate was
 regenerated, add the new one. A certificate from a public CA, or from Tailscale,
 needs none of this.
+
+If the server's certificate has changed, the app shows the new fingerprint and
+asks. Compare it with the one the server logs before you choose **Trust the new
+certificate**. If nobody changed anything on the server, cancel.
 
 ### In the desktop app
 
@@ -236,7 +258,7 @@ never mentioned. Recreate the repeat in the client.
 | | |
 | --- | --- |
 | `GET /health` | Returns `ok` if the server is running. |
-| `GET /health/crypto` | What the server requires of a connection. |
+| `GET /health/crypto` | What the server requires of a connection, and the server's version. |
 | `docker compose logs -f sealbook` | Startup details, certificate fingerprint and expiry, warnings. |
 
 The startup log is worth reading when something is unexplained. It prints the

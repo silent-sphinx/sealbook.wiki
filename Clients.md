@@ -52,10 +52,11 @@ refused, even if it reaches the right machine.
 
 Sealbook requires TLS 1.3 with a post-quantum key exchange and will not accept
 anything less, in either direction. That is deliberate, and it has one practical
-consequence: anything sitting between your client and the server has to pass the
-connection through untouched rather than terminating it. If you are putting
-Sealbook behind Tailscale, see
-[Self-hosting Sealbook](Self‐Hosting-Sealbook), which covers exactly this.
+consequence: anything sitting between your client and the server either passes the
+connection through untouched, or is a reverse proxy that speaks the same
+post-quantum TLS on both sides, as described in
+[Behind a reverse proxy](Deployment-and-Configuration#behind-a-reverse-proxy).
+For Tailscale, see [Self-hosting Sealbook](Self‐Hosting-Sealbook).
 
 ## The desktop app
 
@@ -95,7 +96,12 @@ The app trusts the certificates your phone already trusts. For a server with a
 self-signed certificate, or one issued by your own certificate authority, use
 **Add CA certificate** in the same server settings and pick a copy of that
 certificate. Compare its fingerprint with the one the server logs before you add
-it. A certificate from a public CA, or from Tailscale, needs no setup.
+it. From then on that certificate is the only one the app trusts for that server,
+in place of the ones the phone trusts. A certificate from a public CA, or from
+Tailscale, needs no setup.
+
+If the server later presents a different certificate, the app shows the new
+fingerprint and asks before it trusts it.
 
 Device secrets are kept in Android's secure storage.
 
