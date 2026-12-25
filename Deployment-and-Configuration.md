@@ -260,8 +260,9 @@ the revocation of a device. `SEALBOOK_MAX_CONCURRENT_ROTATIONS` multiplies the
 memory rotations need, so raise the limit before raising that too.
 
 The server logs the effective vault ceiling at startup, and `rotation_peak_bytes`,
-an estimate for the rotation request alone. The whole server needs more than that,
-so do not use it as the memory limit.
+an estimate of the memory the whole server needs during a rotation of the largest
+size allowed. Other requests at the same time need more, so set the memory limit
+well above it.
 
 A single object is capped at 8 MiB of padded plaintext. An account may have 16
 devices enrolled at once.
