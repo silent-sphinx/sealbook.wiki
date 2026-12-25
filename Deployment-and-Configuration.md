@@ -110,8 +110,10 @@ the proxy and the server:
 ```yaml
 environment:
   SEALBOOK_TLS_MODE: proxy
-  SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8"
+  SEALBOOK_TRUSTED_PROXIES: "10.0.0.2"   # your proxy's own address
 ```
+
+See [Behind a reverse proxy](#behind-a-reverse-proxy) for what to list.
 
 ### Lifetime and renewal
 
@@ -156,7 +158,7 @@ Everything is set through environment variables in `docker-compose.yml`.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `SEALBOOK_ENV` | unset | Set to `production` for a real deployment. |
+| `SEALBOOK_ENV` | `development` | Set to `production` for a real deployment. |
 | `SEALBOOK_TLS_MODE` | `provided` in production, otherwise `self-signed` | Certificate source. |
 | `SEALBOOK_TLS_SANS` | localhost addresses | Names and IPs covered by a generated certificate. |
 | `SEALBOOK_DISABLE_REGISTRATION` | unset | Set to `1` after account creation. |
@@ -165,6 +167,10 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_BIND` | `0.0.0.0:8443` | Address and port inside the container. |
 
 ### Advanced settings
+
+The server refuses to start on a value it cannot read and names the setting. Write
+sizes as plain byte counts (`53687091200`, not `50G`), and leave a
+`SEALBOOK_MAX_*` limit unset for its default: `0` is refused.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -175,7 +181,7 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_SNAPSHOT_INTERVAL` | `86400` | Seconds between database snapshots for backups. `0` disables them. |
 | `SEALBOOK_STORAGE_KEY_COLOCATED` | unset | Set to `1` to let production keep the storage key inside the data directory. |
 | `SEALBOOK_CERT_EXPORT` | unset | Export a copy of the certificate on start. |
-| `SEALBOOK_TRUSTED_PROXIES` | unset | Proxies whose `X-Forwarded-For` header is trusted. |
+| `SEALBOOK_TRUSTED_PROXIES` | unset | Proxies whose `X-Forwarded-For` header is trusted: addresses or CIDR blocks, separated by commas. List only the proxies. |
 | `SEALBOOK_MAX_OBJECTS` | `50000` | Maximum objects per account. |
 | `SEALBOOK_MAX_BYTES` | `67108864` | Maximum stored bytes per account. |
 | `SEALBOOK_MAX_ROTATION_BODY` | `134217728` | Largest key-rotation request. |
@@ -265,12 +271,18 @@ to the backend. Do not forward plaintext HTTP. The proxy also needs to be listed
 so rate limiting can use the originating client address:
 
 ```yaml
-SEALBOOK_TRUSTED_PROXIES: "10.0.0.0/8, 2001:db8::/32"
+SEALBOOK_TRUSTED_PROXIES: "10.0.0.2, 2001:db8::2"
 ```
 
+List the address of each proxy, not the network it is on. If a container proxy
+has no fixed address, give it one, or put it and Sealbook on a network of their
+own and list only that network's subnet.
+
 > [!CAUTION]
-> Leave this unset for direct connections. An entry such as `0.0.0.0/0` lets any
-> caller claim any address and defeats rate limiting.
+> Anyone whose own address is covered by an entry can claim any other address and
+> so avoid rate limits. A wide block such as `10.0.0.0/8` hands that to every
+> device on your network, and `0.0.0.0/0` to every IPv4 caller. Leave the setting
+> unset for direct connections.
 
 ## Backups
 
