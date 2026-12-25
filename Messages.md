@@ -50,7 +50,7 @@ are not imported from either. Keep to one format for a thread: importing it from
 HTML and again from JSON can add its messages twice, because their times are
 written differently. If a download holds both, the JSON is used.
 
-Limits: an export of up to 256 MiB is read whole (SMS backups are read as a
+Limits: an export of up to 256 MiB, or 64 MiB for a CSV, is read whole (SMS backups are read as a
 stream, so they can be larger), with at most a million messages and 1,000 people
 per conversation. A message longer than 64 KiB is cut short, and says so.
 

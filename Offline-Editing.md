@@ -15,7 +15,7 @@ The CLI needs a connection for everything.
 | Creating, editing and deleting contacts, events, notes, bookmarks, tasks and their containers | Adding photos or files to a note or a contact, and deleting them |
 | Renaming, moving and trashing Drive files and folders, and organising conversations in Messages | Uploading Drive files, and opening or downloading one this device does not hold; importing messages |
 | Account preferences: your name, which features are on, the accent, the contact mode | Pairing, approving or removing a device |
-| Reading everything this device last saw. On desktop this includes opening [Drive files marked as available offline](Drive#opening-files-offline) | Changing your password or account name, new recovery words |
+| Reading everything this device last saw. This includes opening [Drive files marked as available offline](Drive#opening-files-offline) | Changing your password or account name, new recovery words |
 | | Importing, exporting, and deleting the account |
 
 Opening the vault offline needs one earlier visit online on this device, which
@@ -32,8 +32,8 @@ The clients send queued changes:
 - every minute while anything is waiting;
 - when you unlock.
 
-Android shows "N changes waiting to sync" under the screen title, and the desktop app shows a banner while it is
-offline. The desktop app also checks for other devices' changes every five
+Android shows how many changes are waiting to sync in the **More** sheet, and the
+desktop app shows a banner while it is offline. The desktop app also checks for other devices' changes every five
 minutes when nothing is waiting. Opening the vault while the server cannot be
 reached opens this device's copy instead of failing.
 

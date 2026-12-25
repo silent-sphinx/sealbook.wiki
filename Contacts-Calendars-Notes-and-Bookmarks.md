@@ -57,8 +57,8 @@ Dates such as birthdays can be partial. If you know someone's birthday but not
 the year, you can say so, rather than inventing a year and remembering that you
 invented it.
 
-The desktop app can also attach a photo, which is cropped
-and resized on your device before it is encrypted.
+The desktop app and the Android app can also attach a photo, which is
+resized on your device before it is encrypted.
 
 ### Address books
 
@@ -121,7 +121,7 @@ Within a notebook, notes form a **tree**: a note can sit underneath another one,
 so you can keep a topic and its sub-topics together instead of in one long flat
 list. Notebooks nest too: a notebook can sit inside another one.
 
-The desktop app has a proper editor with the usual
+The desktop app and the Android app have a proper editor with the usual
 formatting, lists, links, code blocks and tables. Tables can have merged cells, background shading and set row
 heights. Those extras are stored in a way other tools ignore cleanly, so a note
 with a formatted table still renders as an ordinary table in anything else that
@@ -207,14 +207,14 @@ principle that nothing in something you paste should be silently destroyed.
 
 ## Exporting
 
-From the desktop app you can export:
+From the desktop app and the Android app you can export:
 
 - Contacts as vCard, CSV or JSON.
-- Calendars as `.ics`.
+- Calendars as `.ics` or JSON.
 - Notes as Markdown or JSON.
-- Tasks as a Sealbook task file, which the Android app exports too.
-- Bookmarks as a Sealbook bookmark file, which the Android app exports too. The
-  desktop app and the CLI can also write the HTML file browsers import.
+- Tasks as a Sealbook task file.
+- Bookmarks as a Sealbook bookmark file. The desktop app and the CLI can also
+  write the HTML file browsers import.
 - A conversation from [Messages](Messages), on the desktop app, as text, CSV or
   JSON with its files.
 
