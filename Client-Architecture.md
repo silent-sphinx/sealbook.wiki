@@ -202,7 +202,7 @@ flowchart LR
 There are two kinds of fixture.
 
 **Case tables** cover the payload types: tasks, bookmarks, notes, calendars,
-contacts and settings, and the offline queue and merge rules in
+contacts, settings, chats, Drive and the trash, and the offline queue and merge rules in
 `offline/offline.json`. Each table pairs an input (a draft to write, or a stored
 payload to read) with the expected output. A manifest, `corpus.json`, names every
 table, the operation it exercises, and which fields are the inputs. Each client

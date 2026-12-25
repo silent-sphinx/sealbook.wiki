@@ -319,8 +319,9 @@ version of, since a part cannot be changed. A reader refuses a transcript whose
 ### Containers
 
 Every container carries `name`\*, `createdAt`\* and `updatedAt`\*, and may carry
-`color` (an accent key or CSS), `archived` and `hideFromAll` (each written only
-when true) and `trashedAt`. Beyond that:
+`color` (an accent key or CSS) and `trashedAt`. All but `DriveFolder` may carry
+`archived`, and all but `DriveFolder` and `ChatCollection` may carry
+`hideFromAll`, each written only when true. Beyond that:
 
 | Type | Also |
 | --- | --- |
