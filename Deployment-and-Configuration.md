@@ -39,8 +39,11 @@ be covered by `SEALBOOK_TLS_SANS`, or the client will reject the certificate.
 
 > [!IMPORTANT]
 > Registration is open until you close it. Once the required accounts have signed
-> up, set `SEALBOOK_DISABLE_REGISTRATION: 1` and restart. Existing accounts and
-> device pairing continue to work.
+> up, set `SEALBOOK_DISABLE_REGISTRATION: 1` and run `docker compose up -d`.
+> Existing accounts and device pairing continue to work.
+
+After any change to `docker-compose.yml`, apply it with `docker compose up -d`.
+`docker compose restart` keeps the settings the container was created with.
 
 Your data lives in the `sealbook-data` Docker volume. See [Backups](#backups)
 before relying on it.

@@ -104,8 +104,8 @@ Turning it off or signing out deletes the copy.
 ## Close registration
 
 If the server is yours, this is the last setup step. Once everyone who needs an
-account has one, set `SEALBOOK_DISABLE_REGISTRATION: 1` and restart. Until you
-do, anyone who can reach the port can sign up.
+account has one, set `SEALBOOK_DISABLE_REGISTRATION: 1` in `docker-compose.yml` and
+run `docker compose up -d`. Until you do, anyone who can reach the port can sign up.
 
 Existing accounts and device pairing carry on working normally.
 

@@ -41,7 +41,7 @@ chmod 644 <sealbook-data-directory>/tls/cert.pem
 chmod 600 <sealbook-data-directory>/tls/key.pem
 ```
 
-Add one line to `docker-compose.yml`, then restart:
+Add one line to `docker-compose.yml`, then recreate the container, since a plain restart keeps the old settings:
 
 ```yaml
 environment:
@@ -49,7 +49,7 @@ environment:
 ```
 
 ```bash
-docker compose restart sealbook
+docker compose up -d sealbook
 ```
 
 ## 3. Define and expose the Service
