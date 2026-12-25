@@ -37,8 +37,8 @@ name is not in the list, every one of them will refuse to connect, even though
 the server is clearly right there.
 
 Fix it by adding the address to `SEALBOOK_TLS_SANS` and running
-`docker compose up -d`; a plain restart keeps the old setting. The certificate is regenerated, which means every client has to be given the new
-copy. See [Certificates](Deployment-and-Configuration#certificates).
+`docker compose up -d`; a plain restart keeps the old setting. The certificate is
+regenerated, which means every client has to be given the new copy. See [Certificates](Deployment-and-Configuration#certificates).
 
 ### What does the server require?
 
