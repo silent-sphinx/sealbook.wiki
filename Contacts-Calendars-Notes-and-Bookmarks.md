@@ -60,6 +60,34 @@ invented it.
 The desktop app and the Android app can also attach a photo, which is
 resized on your device before it is encrypted.
 
+### Duplicates
+
+**Find duplicates**, in the desktop app and the Android app, shows pairs of
+contacts that look like the same person. Nothing is merged unless you say so:
+two people can share a phone number. Merging joins their details on the contact
+you keep and moves the other to the trash, where you can restore it.
+
+### Date reminders
+
+The desktop app and the Android app can remind you of birthdays, anniversaries and
+other dates on contacts. Turn it on in Settings, and choose how early and at what
+time of day. The choice is kept on that device. While Sealbook is locked, the
+reminder does not say who it is for. Archived contacts and contacts in the trash
+are left out.
+
+### Contacts on your phone
+
+The Android app can copy the address books you choose into the phone's own
+Contacts app, so calls and messages show who they are from. Turn it on under
+**Settings > Contacts**, where you also pick which details to include.
+
+The copies are read-only, and follow changes made in Sealbook at the next sync.
+Turning sync off removes them from the phone and changes nothing in your vault.
+
+> [!CAUTION]
+> The copies are outside the vault. Any app you have allowed to read your contacts
+> can read them.
+
 ### Address books
 
 Use more than one when you want a real separation, for example work and
@@ -126,6 +154,8 @@ formatting, lists, links, code blocks and tables. Tables can have merged cells, 
 heights. Those extras are stored in a way other tools ignore cleanly, so a note
 with a formatted table still renders as an ordinary table in anything else that
 reads Markdown, without visible clutter.
+
+Both apps can find text in the open note, and replace one match or all of them.
 
 Notes are supported by every client.
 

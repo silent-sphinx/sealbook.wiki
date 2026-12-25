@@ -15,10 +15,14 @@ rewriting them.
 | --- | --- | --- | --- | --- |
 | Contacts and address books | Yes | Yes | Yes, bar socials, dates other than anniversary and photo | CLI sets name, email, phones, address, job, nickname, anniversary and profile text, and keeps the rest of the card as stored |
 | Contact search | Yes | Yes | Yes | One index in core, used by all of them |
+| Find and merge duplicate contacts | Yes | Yes | No | Core finds the pairs and joins them; you choose which to merge |
+| Reminders for contact dates | Yes | Yes | No | Set on each device. Only the apps that run on the device can post them |
+| Copy contacts to the phone's Contacts app | No | Yes | No | Read-only copies of the address books you pick. Android only, as it is the phone's own contact list |
 | Calendars and events | Yes | Yes | Yes, bar making repeats | CLI can add, edit, delete, rename and export, and lists repeats by date range |
 | Repeating events | Yes | Yes | No | CLI: kept when imported from `.ics`, but `calendar add` cannot make one |
 | Event reminders | Edit and post | Edit and post | Edit | Every client edits them; only the apps that run on the device can post them. The CLI uses `calendar alerts` |
 | Notes and notebooks | Yes | Yes | Yes | |
+| Find and replace in a note | Yes | Yes | No | |
 | Bookmarks and collections | Yes | Yes | Yes | |
 | Tasks and task lists | Yes, bar setting "nth weekday" repeats | Yes | Yes, bar setting "nth weekday" repeats | All call core for what a tick, a move or a delete writes, so a repeating task rolls forward and reopens its subtasks the same way on each. The desktop and the CLI keep an "nth weekday" rule but cannot set one |
 | Drive (files and folders) | Yes | Yes | No | Streamed in 4 MiB chunks, up to 4 GiB a file. Both apps preview pictures and text; the desktop also plays audio and video and takes dropped files. Android keeps transfers going after the app is closed, until it locks, and carries unfinished uploads on at the next unlock. The CLI finds files by name in `search`, and its sweep keeps their files |
