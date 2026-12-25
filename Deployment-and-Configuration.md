@@ -242,15 +242,26 @@ re-encrypted vault is sent as one request, so `SEALBOOK_MAX_ROTATION_BODY` is th
 practical ceiling: a vault that cannot fit in that request cannot be safely
 rotated after device revocation.
 
-The server logs the effective ceiling and rotation memory requirement at startup.
 If you increase `SEALBOOK_MAX_BYTES`, increase `SEALBOOK_MAX_ROTATION_BODY` too,
-and make sure the resulting rotation peak fits available memory:
+and raise the container's memory limit to match:
 
 ```yaml
+mem_limit: 1280m
 environment:
   SEALBOOK_MAX_BYTES: 134217728
   SEALBOOK_MAX_ROTATION_BODY: 268435456
 ```
+
+The compose file sets `mem_limit: 768m`, so that running out of memory restarts
+the container rather than taking down the host. That suits the default limits: the
+server peaks at about 350 MB while rotating a full vault, and about 600 MB if it is
+busy at the same time. Too low a limit can stop a rotation part way, and with it
+the revocation of a device. `SEALBOOK_MAX_CONCURRENT_ROTATIONS` multiplies the
+memory rotations need, so raise the limit before raising that too.
+
+The server logs the effective vault ceiling at startup, and `rotation_peak_bytes`,
+an estimate for the rotation request alone. The whole server needs more than that,
+so do not use it as the memory limit.
 
 A single object is capped at 8 MiB of padded plaintext. An account may have 16
 devices enrolled at once.
