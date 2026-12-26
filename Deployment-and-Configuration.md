@@ -99,7 +99,8 @@ volumes:
   - /etc/letsencrypt/live/sealbook.example.com/privkey.pem:/data/tls/key.pem:ro
 ```
 
-This mode never generates certificates. Restart Sealbook after renewal:
+The server refuses to start if other users can read or change the key file, so
+give it mode `600`, `400` or `440`. This mode never generates certificates. Restart Sealbook after renewal:
 
 ```bash
 docker compose restart sealbook
@@ -167,7 +168,7 @@ Everything is set through environment variables in `docker-compose.yml`.
 | `SEALBOOK_DISABLE_REGISTRATION` | unset | Set to `1` after account creation. |
 | `SEALBOOK_DATA_DIR` | `/data` | Directory containing the database, attachment files and TLS material. |
 | `SEALBOOK_STORAGE_KEY_FILE` | `<data dir>/keys/storage.key` | Key attachment files are sealed under. The compose file points it at a secret outside the data volume. |
-| `SEALBOOK_BIND` | `0.0.0.0:8443` | Address and port inside the container. |
+| `SEALBOOK_BIND` | `0.0.0.0:8443` in the container image, otherwise `127.0.0.1:8443` | Address and port to listen on. |
 
 ### Advanced settings
 
