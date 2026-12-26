@@ -43,7 +43,7 @@ computer's camera or read the QR code from a picture.
 Once the new device answers, you are shown what it says it is, such as
 **Sealbook for desktop on macos** or **Google Pixel 8a**, and asked whether to approve it.
 **Only approve a device you are holding and set up yourself.** Approving gives
-it the key to your vault.
+it the key to your vault, so it asks for your password.
 
 There is nothing to compare by eye. The code is not just an address: only the
 first three words are sent to the server, and the other five prove to each

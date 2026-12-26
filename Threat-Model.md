@@ -182,7 +182,8 @@ A session token is weaker than the password, deliberately:
   or deleting an attachment needs a device signature too, and uploading a chunk
   needs the secret that only a signed create is given.
 - A token more than five minutes old cannot rotate the key, change the password
-  or username, revoke a device, or delete the account. Those need a fresh login.
+  or username, add or revoke a device, or delete the account. Those need a fresh
+  login.
 
 ### A device holds the key, so losing one matters
 

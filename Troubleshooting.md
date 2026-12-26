@@ -140,8 +140,8 @@ Someone already has that name. Pick another.
 ### `recent login required`
 
 Some actions need a sign-in less than five minutes old: changing your password
-or username, revoking a device, replacing your recovery phrase and deleting your
-account.
+or username, approving or revoking a device, replacing your recovery phrase and
+deleting your account.
 
 Sign in again and retry. That is the whole fix.
 

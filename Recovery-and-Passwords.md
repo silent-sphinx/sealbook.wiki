@@ -172,8 +172,8 @@ in the session. It cannot write anything either, since a write has to be signed
 by the device making it.
 
 Some actions need more than a session. Changing your password or username,
-revoking a device, replacing your phrase and deleting your account all require a
-sign-in **less than five minutes old**. If you have been signed in a while and
+approving or revoking a device, replacing your phrase and deleting your account
+all require a sign-in **less than five minutes old**. If you have been signed in a while and
 one of these is refused, sign in again and retry. That is the whole fix.
 
 ## If you have lost both
